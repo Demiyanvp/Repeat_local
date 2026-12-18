@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Базовая тема: цвета панелей задаём в коде из темы приложения (setTheme),
+         здесь только нейтральные значения без белых полос. -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#4051F5</item>
+        <item name="android:colorPrimaryDark">#F4F6FB</item>
+        <item name="android:colorAccent">#4051F5</item>
+        <item name="android:statusBarColor">#F4F6FB</item>
+        <item name="android:navigationBarColor">#F4F6FB</item>
+        <item name="android:windowBackground">#F4F6FB</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <!-- Тёмная стартовая тема для устройств в ночном режиме: приложение всё равно
+         перекрасит панели под выбранную тему, но старт не будет белым. -->
+    <style name="AppTheme.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#4051F5</item>
+        <item name="android:colorPrimaryDark">#121A15</item>
+        <item name="android:colorAccent">#B0CE9F</item>
+        <item name="android:statusBarColor">#121A15</item>
+        <item name="android:navigationBarColor">#121A15</item>
+        <item name="android:windowBackground">#121A15</item>
+    </style>
+</resources>

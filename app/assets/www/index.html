@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F4F6FB">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Репет 11 — тренажёр заданий ЕГЭ</title>
+<link rel="stylesheet" href="style.css">
+<script>
+/* фон до загрузки темы: берём сохранённую тему, иначе светлый фон приложения —
+   чтобы при старте не мигала белая полоса */
+(function () {
+  var bg = { light: "#F4F6FB", dark: "#0E1220", amoled: "#000000",
+             discord: "#313338", lista: "#121A15", paper: "#EAE5DB", sepia: "#D6BF9C" };
+  var id = "light";
+  try {
+    var d = JSON.parse(localStorage.getItem("repet11.db.v1") || "null");
+    id = (d && d.settings && d.settings.theme) || "light";
+  } catch (e) {}
+  var c = bg[id] || "#F4F6FB";
+  document.documentElement.style.backgroundColor = c;
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", c);
+  if (id !== "light" && id !== "paper" && id !== "sepia") {
+    document.documentElement.style.colorScheme = "dark";
+    document.addEventListener("DOMContentLoaded", function () { document.body.style.backgroundColor = c; });
+  }
+})();
+</script>
+</head>
+<body>
+<div id="splash">
+  <div class="lm">Репет<span style="font-style:normal;font-size:15px;vertical-align:6px">11</span></div>
+  <div class="sb">ЕГЭ · русский язык · тренажёр по линиям</div>
+  <div class="dots"><i></i><i></i><i></i></div>
+</div>
+<div id="app"></div>
+<div id="scrim" class="scrim" onclick="closeSheet()"></div>
+<div id="sheet" class="sheet"></div>
+<script src="data.js"></script>
+<script src="tasks2.js"></script>
+<script src="tasks_ege11.js"></script>
+<script src="theory_line12.js"></script>
+<script src="tasks_line12.js"></script>
+<script src="tasks_extra.js"></script>
+<script src="theory_extra.js"></script>
+<script src="app.js"></script>
+<script src="app_v6.js"></script>
+<script src="lines.js"></script>
+</body>
+</html>
