@@ -1,0 +1,16 @@
+# Generated build outputs
+/build/out/
+/build/preview.html
+/build/release.keystore
+/build/*.apk
+/build/screenshots/
+
+# Local Android tooling
+.tool/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Legacy standalone HTML snapshot (the maintained preview is build/preview.html)
+/Repet11.original.html
