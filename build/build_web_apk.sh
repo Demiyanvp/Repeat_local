@@ -5,7 +5,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARCHIVE="${REPET_BASE_ARCHIVE:-$ROOT/repet11_v1.5_1825.zip}"
-OUTPUT="${1:-$ROOT/build/Repet11.apk}"
+OUTPUT="${1:-$ROOT/Repet11.apk}"
 WORK="${REPET_APK_WORKDIR:-${TMPDIR:-/tmp}/repet11-web-apk-$$}"
 TOOLS="${REPET_APK_TOOLS_DIR:-${TMPDIR:-/tmp}/repet11-apk-builder/npm}"
 

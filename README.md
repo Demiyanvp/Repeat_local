@@ -23,7 +23,7 @@
 
 ## Установка на Huawei Y9a (Android 10)
 
-1. После сборки скопируйте `build/Repet11.apk` на телефон (Telegram «Избранное», кабель, SD-карта).
+1. Скопируйте `Repet11.apk` (web-сборка) или `build/Repet11.apk` (полная SDK-сборка) на телефон — например, через Telegram «Избранное», кабель или SD-карту.
 2. Откройте файл → «Установить». Если появится «Заблокировано» — разрешите установку из этого источника (Настройки → Безопасность → Установка неизвестных приложений → выбранный файловый менеджер).
 3. Play Protect может спросить подтверждение — «Всё равно установить» (приложение без сертификата Google Play, это нормально).
 4. Иконка «Репет 11» появится в списке приложений.
@@ -49,7 +49,7 @@
 - `app/` — Android-оболочка и веб-исходники. В `app/assets/www/` находятся банки заданий (`data.js`, `tasks2.js`, `tasks_ege11.js`, `tasks_line12.js`, `tasks_extra.js`), теория и интерфейс.
 - Android-метаданные в `app/AndroidManifest.xml`: `versionCode=8`, `versionName=1.5`; нативная оболочка использует WebView и JavaScript-мост (`Native.share`, `Native.setTheme`, `Native.vibrate`, `Native.deviceInfo`) и не запрашивает разрешение на интернет (`minSdk 24`, `targetSdk 34`).
 - Полная APK-сборка без Gradle: `build/build.sh` (aapt2 → javac → d8 → zipalign → apksigner). SDK по умолчанию ожидается в `/tmp/tools/android-sdk/sdk`; путь можно задать через `ANDROID_SDK`. `build/get_sdk.sh` подготавливает SDK; затем запускайте `./build/build.sh`.
-- Для изменений только в HTML/CSS/JS работает `./build/build_web_apk.sh`: он заменяет `assets/www` в базовой APK из архива, сохраняет native-оболочку и подписывает результат npm-пакетом `apk_sign_ts`; SDK не нужен, требуется Node.js 18+ и npm. Результат — `build/Repet11.apk` версии из базового APK (сейчас 1.5 / versionCode 8). При изменении Java или Android-ресурсов используйте полную сборку.
+- Для изменений только в HTML/CSS/JS работает `./build/build_web_apk.sh`: он заменяет `assets/www` в базовой APK из архива, сохраняет native-оболочку и подписывает результат npm-пакетом `apk_sign_ts`; SDK не нужен, требуется Node.js 18+ и npm. Результат — `Repet11.apk` в корне репозитория, с версией базового APK (сейчас 1.5 / versionCode 8). Полная SDK-сборка через `build/build.sh` по-прежнему создаёт `build/Repet11.apk`. При изменении Java или Android-ресурсов используйте полную сборку.
 - Быстрая web-сборка использует ключ из исходного архива; он не является секретным production-ключом и не подходит для публикации в магазине.
 - `build/make_preview.py` создаёт автономный `build/preview.html`; `tools/preview.py`, `tools/check_v6.py` и `tools/check_lines.py` запускают браузерные проверки и сохраняют скриншоты в `build/screenshots/`. Для них нужны Python Playwright и Chromium.
 
