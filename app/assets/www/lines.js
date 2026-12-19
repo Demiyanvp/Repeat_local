@@ -1,6 +1,6 @@
 /* ============================================================
    Линии заданий: банк заданий, теория, прогресс и метрики
-   привязаны к выбранной линии (11, 12, ...).
+   привязаны к выбранной линии (9–15).
    Подключается последним — после app.js и app_v6.js.
    ============================================================ */
 (function () {
@@ -25,6 +25,7 @@
   if (window.TASKS_LINE_12 && window.TASKS_LINE_12.length) window.LINE_BANKS[12] = window.TASKS_LINE_12;
   if (window.TASKS_LINE_13 && window.TASKS_LINE_13.length) window.LINE_BANKS[13] = window.TASKS_LINE_13;
   if (window.TASKS_LINE_14 && window.TASKS_LINE_14.length) window.LINE_BANKS[14] = window.TASKS_LINE_14;
+  if (window.TASKS_LINE_15 && window.TASKS_LINE_15.length) window.LINE_BANKS[15] = window.TASKS_LINE_15;
   /* Каждое задание знает свою линию, в том числе в смешанном варианте. */
   Object.keys(window.LINE_BANKS).forEach(line => {
     window.LINE_BANKS[line].forEach(task => { task.line = Number(line); });
@@ -38,6 +39,7 @@
   if (window.THEORY_LINE_12) window.LINE_THEORY[12] = window.THEORY_LINE_12;
   if (window.THEORY_LINE_13) window.LINE_THEORY[13] = window.THEORY_LINE_13;
   if (window.THEORY_LINE_14) window.LINE_THEORY[14] = window.THEORY_LINE_14;
+  if (window.THEORY_LINE_15) window.LINE_THEORY[15] = window.THEORY_LINE_15;
 
   const AVAILABLE = Object.keys(window.LINE_BANKS).map(Number).sort((a, b) => a - b);
 

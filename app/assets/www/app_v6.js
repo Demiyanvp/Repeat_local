@@ -225,15 +225,17 @@ const _sheetV6 = sheetHTML;
 sheetHTML = function (kind) {
   if (kind === "gapnum") {
     const t = currentSessionTask();
+    const slots = answerSlotCount(t);
+    const digits = Array.from({ length: slots }, (_, index) => String(index + 1));
     return `<div class="handle"></div><div class="st">Номера рядов</div>
       <div class="row mt-s">
-        <input id="ansInput2" inputmode="none" readonly autocomplete="off" maxlength="5" placeholder="Например 235"
+        <input id="ansInput2" inputmode="none" readonly autocomplete="off" maxlength="${slots}" placeholder="Например 235"
           aria-label="Ответ цифрами"
           style="flex:1;height:50px;border-radius:13px;border:1px solid var(--line);padding:0 14px;font-size:17px;font-weight:700;letter-spacing:2px;color:var(--ink);outline:0;background:var(--surface);min-width:0">
         <button class="btn" style="width:56px;padding:0" onclick="submitNums()" aria-label="Проверить ответ">${I.send()}</button>
       </div>
       <div class="task-keyboard" role="group" aria-label="Цифровая клавиатура">
-        ${["1", "2", "3", "4", "5"].map(n => `<button class="task-key" onclick="numPick('${n}')">${n}</button>`).join("")}
+        ${digits.map(n => `<button class="task-key" onclick="numPick('${n}')">${n}</button>`).join("")}
       </div>`;
   }
   return _sheetV6(kind);
@@ -243,7 +245,7 @@ function numPick(n) {
   if (!inp) return;
   let v = inp.value.replace(/[^0-9]/g, "");
   if (v.indexOf(n) >= 0) v = v.replace(n, "");
-  else if (v.length < 5) v += n;
+  else if (v.length < answerSlotCount(currentSessionTask())) v += n;
   inp.value = v.split("").sort().join("");
   $$("#sheet .task-key").forEach(key => key.classList.toggle("on", inp.value.indexOf(key.textContent.trim()) >= 0));
   haptic(8);
@@ -273,7 +275,7 @@ Screens.about = function () {
     <div class="card pad">
       <div class="row tight"><div class="logo-mark" style="font-size:22px">Репет<span style="font-size:11px">${window.META.taskNo}</span></div>
       <div class="grow"></div><span class="pill green">офлайн</span></div>
-      <div class="small muted mt-s">Тренажёр заданий ЕГЭ по русскому языку. Работает без интернета, без рекламы и регистрации. Задания и разборы — с платформы Репет (repet.ai), источник ФИПИ.</div>
+      <div class="small muted mt-s">Тренажёр русского языка для подготовки к ЕГЭ. Работает без интернета, без рекламы и регистрации. Источники импортированных заданий и учебных подборок указаны в карточках; разборы доступны офлайн.</div>
     </div>
 
     <div class="sect"><div class="t">Линии заданий</div></div>
