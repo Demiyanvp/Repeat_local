@@ -4,7 +4,9 @@
 
 **Сборка APK:** `./build/build.sh` создаёт `build/Repet11.apk` при наличии Android SDK (Android 7.0+).
 
-**Предпросмотр:** `python3 build/make_preview.py` собирает автономный файл в `build/preview.html`.
+**HTML-версия:** `Repet11.html` — автономный файл приложения с текущим набором заданий (212 всего; новые линии представлены учебными примерами).
+
+**Предпросмотр:** `python3 build/make_preview.py` собирает автономный файл в `build/preview.html`; чтобы пересобрать HTML-файл в корне, используйте `REPET_PREVIEW_OUT=Repet11.html python3 build/make_preview.py`.
 
 ## Возможности
 
