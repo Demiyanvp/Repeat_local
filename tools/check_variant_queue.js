@@ -80,7 +80,7 @@ const gapKeyboardCoverage = vm.runInContext(`(() => {
   const missing = [];
   Object.keys(window.LINE_BANKS).forEach(line => {
     window.LINE_BANKS[line].forEach(task => {
-      const choices = gapChoicesFor(task);
+      const choices = gapChoicesFor();
       (task.expl || []).forEach(explanation => (explanation.let || []).forEach(letter => {
         if (/^[А-ЯЁ]$/.test(letter) && !choices.includes(letter)) missing.push({ line, id: task.id, letter });
       }));
@@ -91,22 +91,23 @@ const gapKeyboardCoverage = vm.runInContext(`(() => {
   const keyboardVariantsByLine = {};
   Object.keys(window.LINE_BANKS).forEach(line => {
     const bank = window.LINE_BANKS[line];
-    keyboardsByLine[line] = gapChoicesFor(bank[0]).join("");
-    keyboardVariantsByLine[line] = new Set(bank.map(task => gapChoicesFor(task).join(""))).size;
+    keyboardsByLine[line] = gapChoicesFor().join("");
+    keyboardVariantsByLine[line] = new Set(bank.map(() => gapChoicesFor().join(""))).size;
   });
   return {
     missing,
     keyboardsByLine,
     keyboardVariantsByLine,
     task880Required: task880.expl.find(item => item.n === 5).let[0],
-    task880HasRequiredKey: gapChoicesFor(task880).includes("С")
+    task880HasRequiredKey: gapChoicesFor().includes("С")
   };
 })()`, context);
 assert.deepEqual(Array.from(gapKeyboardCoverage.missing), [], "every answer letter with a physical gap is available on its line keyboard");
 assert.deepEqual(JSON.parse(JSON.stringify(gapKeyboardCoverage.keyboardsByLine)), {
-  4: "", 9: "АЕИО", 10: "ЕЗИСЪЫ", 11: "АЕЁИОСЧЩЫЯ", 12: "АЕИУЮЯ",
-  13: "", 14: "", 15: "", 16: ""
-}, "each line keyboard should contain exactly the letters used in its answers");
+  4: "АЕЁЗИОСУЧЩЪЫЮЯ", 9: "АЕЁЗИОСУЧЩЪЫЮЯ", 10: "АЕЁЗИОСУЧЩЪЫЮЯ",
+  11: "АЕЁЗИОСУЧЩЪЫЮЯ", 12: "АЕЁЗИОСУЧЩЪЫЮЯ", 13: "АЕЁЗИОСУЧЩЪЫЮЯ",
+  14: "АЕЁЗИОСУЧЩЪЫЮЯ", 15: "АЕЁЗИОСУЧЩЪЫЮЯ", 16: "АЕЁЗИОСУЧЩЪЫЮЯ"
+}, "one shared keyboard should contain only letters used in answers anywhere in the app");
 assert.equal(gapKeyboardCoverage.task880Required, "С", "task 880 row 5 requires С");
 assert.equal(gapKeyboardCoverage.task880HasRequiredKey, true, "line 11 keyboard must include С for task 880");
 assert.deepEqual(JSON.parse(JSON.stringify(gapKeyboardCoverage.keyboardVariantsByLine)), {
@@ -234,4 +235,4 @@ assert.equal(queueResult.firstMistakeStillSaved, true, "an unresolved error must
 assert.equal(queueResult.resolvedSecondRemoved, true, "a correctly resolved error should be removed");
 assert.deepEqual(Array.from(queueResult.globalRemainingMistakes), [9001]);
 
-console.log("PASS: per-line answer-letter keyboards (line 11 uniform), up-to-8-digit entry, imported source rendering, line-16 rules/permutations, single-line variants, and global mistake queue navigation.");
+console.log("PASS: one shared answer-letter keyboard across all lines, restricted to letters used in answers; up-to-8-digit entry, imported rendering and global queue also validated.");

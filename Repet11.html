@@ -81214,16 +81214,19 @@ function setGapLetter(t, ri, gi, ch) {
 }
 
 const GAP_ALPHABET = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split("");
-function gapChoicesFor(t) {
-  const line = taskLineNo(t);
-  const bank = (window.LINE_BANKS || {})[line] || [];
+let SHARED_GAP_CHOICES = null;
+function gapChoicesFor() {
+  if (SHARED_GAP_CHOICES !== null) return SHARED_GAP_CHOICES;
   const used = new Set();
-  /* Общая раскладка линии — объединение букв ответов всех её заданий, не одной карточки. */
-  bank.forEach(task => (task.expl || []).forEach(explanation => (explanation.let || []).forEach(value => {
-    const letter = String(value || "").toUpperCase();
-    if (/^[А-ЯЁ]$/.test(letter)) used.add(letter);
-  })));
-  return GAP_ALPHABET.filter(letter => used.has(letter));
+  /* Одна раскладка для всех линий: объединение правильных букв из всего банка. */
+  Object.keys(window.LINE_BANKS || {}).forEach(line => {
+    (window.LINE_BANKS[line] || []).forEach(task => (task.expl || []).forEach(explanation => (explanation.let || []).forEach(value => {
+      const letter = String(value || "").toUpperCase();
+      if (/^[А-ЯЁ]$/.test(letter)) used.add(letter);
+    })));
+  });
+  SHARED_GAP_CHOICES = GAP_ALPHABET.filter(letter => used.has(letter));
+  return SHARED_GAP_CHOICES;
 }
 
 /* Выбор буквы открывает собственную клавиатуру только во время решения. */
@@ -81234,7 +81237,7 @@ function pickGap(ri, gi) {
   App.state.gap = { ri: ri, gi: gi };
   const el = $("#sheet"), sc = $("#scrim");
   if (!el) return;
-  const letters = gapChoicesFor(t);
+  const letters = gapChoicesFor();
   el.innerHTML = `<div class="handle"></div>
     <div class="st">Буква для пропуска</div>
     <div class="gap-pick" role="group" aria-label="Клавиатура букв">
