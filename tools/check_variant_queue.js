@@ -90,12 +90,14 @@ const gapKeyboardCoverage = vm.runInContext(`(() => {
   return {
     missing,
     task880Required: task880.expl.find(item => item.n === 5).let[0],
-    task880HasRequiredKey: gapChoicesFor(task880).includes("С")
+    task880HasRequiredKey: gapChoicesFor(task880).includes("С"),
+    line11KeyboardVariants: new Set(window.LINE_BANKS[11].map(task => gapChoicesFor(task).join(""))).size
   };
 })()`, context);
 assert.deepEqual(Array.from(gapKeyboardCoverage.missing), [], "every answer letter with a physical gap is available on its line keyboard");
 assert.equal(gapKeyboardCoverage.task880Required, "С", "task 880 row 5 requires С");
 assert.equal(gapKeyboardCoverage.task880HasRequiredKey, true, "line 11 keyboard must include С for task 880");
+assert.equal(gapKeyboardCoverage.line11KeyboardVariants, 1, "all line-11 tasks must use one identical keyboard");
 
 const importedRenderResult = vm.runInContext(`(() => {
   const task = window.TASKS_LINE_9.find(item => item.id === 682);
