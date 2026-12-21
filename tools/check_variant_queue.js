@@ -87,17 +87,31 @@ const gapKeyboardCoverage = vm.runInContext(`(() => {
     });
   });
   const task880 = window.LINE_BANKS[11].find(task => task.id === 880);
+  const keyboardsByLine = {};
+  const keyboardVariantsByLine = {};
+  Object.keys(window.LINE_BANKS).forEach(line => {
+    const bank = window.LINE_BANKS[line];
+    keyboardsByLine[line] = gapChoicesFor(bank[0]).join("");
+    keyboardVariantsByLine[line] = new Set(bank.map(task => gapChoicesFor(task).join(""))).size;
+  });
   return {
     missing,
+    keyboardsByLine,
+    keyboardVariantsByLine,
     task880Required: task880.expl.find(item => item.n === 5).let[0],
-    task880HasRequiredKey: gapChoicesFor(task880).includes("С"),
-    line11KeyboardVariants: new Set(window.LINE_BANKS[11].map(task => gapChoicesFor(task).join(""))).size
+    task880HasRequiredKey: gapChoicesFor(task880).includes("С")
   };
 })()`, context);
 assert.deepEqual(Array.from(gapKeyboardCoverage.missing), [], "every answer letter with a physical gap is available on its line keyboard");
+assert.deepEqual(JSON.parse(JSON.stringify(gapKeyboardCoverage.keyboardsByLine)), {
+  4: "", 9: "АЕИО", 10: "ЕЗИСЪЫ", 11: "АЕЁИОСЧЩЫЯ", 12: "АЕИУЮЯ",
+  13: "", 14: "", 15: "", 16: ""
+}, "each line keyboard should contain exactly the letters used in its answers");
 assert.equal(gapKeyboardCoverage.task880Required, "С", "task 880 row 5 requires С");
 assert.equal(gapKeyboardCoverage.task880HasRequiredKey, true, "line 11 keyboard must include С for task 880");
-assert.equal(gapKeyboardCoverage.line11KeyboardVariants, 1, "all line-11 tasks must use one identical keyboard");
+assert.deepEqual(JSON.parse(JSON.stringify(gapKeyboardCoverage.keyboardVariantsByLine)), {
+  4: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1
+}, "each line must use one identical keyboard across all of its tasks");
 
 const importedRenderResult = vm.runInContext(`(() => {
   const task = window.TASKS_LINE_9.find(item => item.id === 682);
@@ -220,4 +234,4 @@ assert.equal(queueResult.firstMistakeStillSaved, true, "an unresolved error must
 assert.equal(queueResult.resolvedSecondRemoved, true, "a correctly resolved error should be removed");
 assert.deepEqual(Array.from(queueResult.globalRemainingMistakes), [9001]);
 
-console.log("PASS: line-11 required-letter keyboard coverage, up-to-8-digit entry, imported source rendering, line-16 rules/permutations, single-line variants, and global mistake queue navigation.");
+console.log("PASS: per-line answer-letter keyboards (line 11 uniform), up-to-8-digit entry, imported source rendering, line-16 rules/permutations, single-line variants, and global mistake queue navigation.");

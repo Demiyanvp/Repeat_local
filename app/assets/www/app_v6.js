@@ -24,13 +24,17 @@ function setGapLetter(t, ri, gi, ch) {
   DB.save();
 }
 
-const GAP_CHOICES = ["А", "Е", "Ё", "И", "О", "У", "Ы", "Э", "Ю", "Я"];
-const FULL_GAP_CHOICES = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split("");
+const GAP_ALPHABET = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split("");
 function gapChoicesFor(t) {
   const line = taskLineNo(t);
-  /* В заданиях 10 и 11 пропуски бывают не только в гласных: например, С в -ск-. */
-  if (line === 10 || line === 11) return FULL_GAP_CHOICES;
-  return GAP_CHOICES;
+  const bank = (window.LINE_BANKS || {})[line] || [];
+  const used = new Set();
+  /* Общая раскладка линии — объединение букв ответов всех её заданий, не одной карточки. */
+  bank.forEach(task => (task.expl || []).forEach(explanation => (explanation.let || []).forEach(value => {
+    const letter = String(value || "").toUpperCase();
+    if (/^[А-ЯЁ]$/.test(letter)) used.add(letter);
+  })));
+  return GAP_ALPHABET.filter(letter => used.has(letter));
 }
 
 /* Выбор буквы открывает собственную клавиатуру только во время решения. */
