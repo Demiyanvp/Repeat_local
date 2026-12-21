@@ -1,6 +1,6 @@
 /* ============================================================
    Линии заданий: банк заданий, теория, прогресс и метрики
-   привязаны к выбранной линии (9–15).
+   привязаны к выбранной линии (9–16).
    Подключается последним — после app.js и app_v6.js.
    ============================================================ */
 (function () {
@@ -13,7 +13,8 @@
     12: { name: "Окончания глаголов и причастий", topic: "Окончания и формы глагола", short: "Окончания" },
     13: { name: "Правописание НЕ и НИ", topic: "Правописание НЕ и НИ", short: "НЕ/НИ" },
     14: { name: "Слитно, раздельно, через дефис", topic: "Слитное и раздельное написание", short: "Слитно/раздельно" },
-    15: { name: "Н и НН", topic: "Н и НН", short: "Н/НН" }
+    15: { name: "Н и НН", topic: "Н и НН", short: "Н/НН" },
+    16: { name: "Знаки препинания", topic: "Знаки препинания при однородных членах и в ССП", short: "Пунктуация" }
   };
 
   /* линии, для которых импортирован банк заданий */
@@ -26,6 +27,7 @@
   if (window.TASKS_LINE_13 && window.TASKS_LINE_13.length) window.LINE_BANKS[13] = window.TASKS_LINE_13;
   if (window.TASKS_LINE_14 && window.TASKS_LINE_14.length) window.LINE_BANKS[14] = window.TASKS_LINE_14;
   if (window.TASKS_LINE_15 && window.TASKS_LINE_15.length) window.LINE_BANKS[15] = window.TASKS_LINE_15;
+  if (window.TASKS_LINE_16 && window.TASKS_LINE_16.length) window.LINE_BANKS[16] = window.TASKS_LINE_16;
   /* Каждое задание знает свою линию, в том числе в смешанном варианте. */
   Object.keys(window.LINE_BANKS).forEach(line => {
     window.LINE_BANKS[line].forEach(task => { task.line = Number(line); });
@@ -40,11 +42,12 @@
   if (window.THEORY_LINE_13) window.LINE_THEORY[13] = window.THEORY_LINE_13;
   if (window.THEORY_LINE_14) window.LINE_THEORY[14] = window.THEORY_LINE_14;
   if (window.THEORY_LINE_15) window.LINE_THEORY[15] = window.THEORY_LINE_15;
+  if (window.THEORY_LINE_16) window.LINE_THEORY[16] = window.THEORY_LINE_16;
 
   const AVAILABLE = Object.keys(window.LINE_BANKS).map(Number).sort((a, b) => a - b);
 
   /* ---------- список линий для экранов ---------- */
-  window.LINES = [4, 9, 10, 11, 12, 13, 14, 15].map(id => {
+  window.LINES = [4, 9, 10, 11, 12, 13, 14, 15, 16].map(id => {
     const bank = window.LINE_BANKS[id];
     return {
       id: id,

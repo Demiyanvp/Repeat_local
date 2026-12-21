@@ -16,14 +16,16 @@ for (const file of [
   "app/assets/www/tasks_line12.js",
   "app/assets/www/tasks_extra.js",
   "app/assets/www/tasks_extra_authored.js",
+  "app/assets/www/tasks_line16.js",
   "app/assets/www/theory_extra.js",
-  "app/assets/www/tasks_imported_fipi.js"
+  "app/assets/www/tasks_imported_fipi.js",
+  "app/assets/www/tasks_imported_fipi_16.js"
 ]) {
   const source = fs.readFileSync(path.join(root, file), "utf8");
   vm.runInNewContext(source, { window, console });
 }
 
-const expectedCounts = { 4: 103, 9: 85, 10: 106, 13: 87, 14: 87, 15: 117 };
+const expectedCounts = { 4: 103, 9: 85, 10: 106, 13: 87, 14: 87, 15: 117, 16: 81 };
 const expectedAnswers = {
   4009: "4", 4010: "3", 4011: "3", 4012: "4", 4013: "5",
   9009: "1234", 9010: "234", 9011: "1234", 9012: "123", 9013: "1234", 9014: "15", 9015: "1234",
@@ -89,14 +91,31 @@ for (const task of window.TASKS_LINE_15) {
   }
 }
 
-assert.equal(total, 585, "additional bank size, including imported source tasks");
+assert.equal(total, 666, "additional bank size, including imported source tasks");
 assert.equal(window.TASKS_REPET.length, 87, "line 11 bank size; source tasks already exist and must not be duplicated");
 assert.equal(window.TASKS_LINE_12.length, 85, "line 12 bank size; source tasks already exist and must not be duplicated");
-assert.equal(total + window.TASKS_REPET.length + window.TASKS_LINE_12.length, 757, "all supported bank size");
+assert.equal(total + window.TASKS_REPET.length + window.TASKS_LINE_12.length, 838, "all supported bank size");
 assert.deepEqual(JSON.parse(JSON.stringify(window.REPETAI_EGE_IMPORT.importedCounts)), { 4: 90, 9: 70, 10: 91, 13: 72, 14: 72, 15: 102 }, "unique imported counts");
 assert.equal(window.REPETAI_EGE_IMPORT.omittedPlaceholders["13"], 10, "empty line-13 placeholders omitted");
 assert.equal(window.REPETAI_EGE_IMPORT.reusedLines["11"], 87, "line 11 source records reuse the existing bank");
 assert.equal(window.REPETAI_EGE_IMPORT.reusedLines["12"], 85, "line 12 source records reuse the existing bank");
+const import16 = JSON.parse(JSON.stringify(window.REPETAI_EGE_IMPORT_16));
+assert.equal(import16.sourceRecords, 82, "line 16 source record count");
+assert.equal(import16.importedCount, 81, "line 16 unique imported count");
+assert.match(import16.sourceSha256, /^[0-9a-f]{64}$/, "line 16 source fingerprint");
+assert.deepEqual(import16.omittedDuplicateIds, [[1284, 1294]], "line 16 duplicate statement group");
+assert.equal(window.TASKS_IMPORTED_FIPI_16.length, 81, "line 16 generated bank size");
+assert.equal(window.TASKS_LINE_16.find(task => task.id === 1253).answer, "125", "line 16 reviewed answer");
+const permutationTask16 = window.TASKS_LINE_16.find(task => task.id === 1302);
+assert.equal(permutationTask16.answer, "1234", "line 16 canonical answer order");
+assert.equal(permutationTask16.answers.length, 24, "line 16 accepts all source answer permutations");
+assert(window.TASKS_LINE_16.some(task => task.id === 1284), "first line 16 duplicate retained");
+assert(!window.TASKS_LINE_16.some(task => task.id === 1294), "repeated line 16 question omitted");
+for (const task of window.TASKS_LINE_16) {
+  assert.equal(task.rows.length, 5, `line 16 task ${task.id} should have five sentences`);
+  assert(task.rows.every((row, index) => row.n === index + 1 && row.label), `line 16 task ${task.id} has invalid sentence rows`);
+  assert(task.theory.length > 0, `line 16 task ${task.id} has no mapped local theory`);
+}
 for (const line of [11, 12]) {
   const bank = line === 11 ? window.TASKS_REPET : window.TASKS_LINE_12;
   const reference = window.REPETAI_EGE_IMPORT.reusedLineAnswersAndRows[String(line)];
@@ -112,23 +131,25 @@ for (const line of [11, 12]) {
     assert.equal(rowHash, expected.rowsSha256, `reused source question rows ${id}`);
   }
 }
-assert.equal(theoryKeys.size, 46, "theory key count");
+assert.equal(theoryKeys.size, 54, "theory key count");
 
 const canonicalRuleText = window.ORTHO_RULE_TEXT || {};
 const fullBanks = {
   4: window.TASKS_LINE_4, 9: window.TASKS_LINE_9, 10: window.TASKS_LINE_10,
   11: window.TASKS_REPET, 12: window.TASKS_LINE_12,
-  13: window.TASKS_LINE_13, 14: window.TASKS_LINE_14, 15: window.TASKS_LINE_15
+  13: window.TASKS_LINE_13, 14: window.TASKS_LINE_14, 15: window.TASKS_LINE_15,
+  16: window.TASKS_LINE_16
 };
 const fullTheory = {
   4: window.THEORY_LINE_4, 9: window.THEORY_LINE_9, 10: window.THEORY_LINE_10,
   11: window.THEORY, 12: window.THEORY_LINE_12,
-  13: window.THEORY_LINE_13, 14: window.THEORY_LINE_14, 15: window.THEORY_LINE_15
+  13: window.THEORY_LINE_13, 14: window.THEORY_LINE_14, 15: window.THEORY_LINE_15,
+  16: window.THEORY_LINE_16
 };
 const allTheoryIds = new Set();
 const canonicalRuleIds = new Set();
 let checkedSharedRuleDescriptions = 0;
-for (const line of [4, 9, 10, 11, 12, 13, 14, 15]) {
+for (const line of [4, 9, 10, 11, 12, 13, 14, 15, 16]) {
   const topics = fullTheory[line] || [];
   const topicIds = new Set();
   for (const topic of topics) {
@@ -218,10 +239,10 @@ for (const [line, bank] of Object.entries(window.LINE_BANKS)) {
     allIds.add(String(task.id));
   }
 }
-assert.equal(allBankCount, 757, "all ready line bank size");
-assert.equal(allIds.size, 757, "unique IDs across all ready lines");
+assert.equal(allBankCount, 838, "all ready line bank size");
+assert.equal(allIds.size, 838, "unique IDs across all ready lines");
 
-const allExpectedCounts = { 4: 103, 9: 85, 10: 106, 11: 87, 12: 85, 13: 87, 14: 87, 15: 117 };
+const allExpectedCounts = { 4: 103, 9: 85, 10: 106, 11: 87, 12: 85, 13: 87, 14: 87, 15: 117, 16: 81 };
 for (const line of Object.keys(allExpectedCounts).map(Number)) {
   DB.data.settings.line = line;
   window.applyLine(true);
@@ -234,10 +255,10 @@ for (const line of Object.keys(allExpectedCounts).map(Number)) {
 }
 
 const indexHtml = fs.readFileSync(path.join(root, "app/assets/www/index.html"), "utf8");
-const scriptOrder = ["tasks_extra.js", "tasks_extra_authored.js", "theory_extra.js", "tasks_imported_fipi.js", "app.js"]
+const scriptOrder = ["tasks_extra.js", "tasks_extra_authored.js", "tasks_line16.js", "theory_extra.js", "tasks_imported_fipi.js", "tasks_imported_fipi_16.js", "app.js"]
   .map(name => indexHtml.indexOf(`src=\"${name}\"`));
 assert(scriptOrder.every(index => index >= 0), "missing app script in index.html");
 assert(scriptOrder.every((index, i) => i === 0 || scriptOrder[i - 1] < index), "additional bank/theory script order is incorrect");
 assert(!indexHtml.includes("tasks_extra_imported.js"), "stale draft script is still referenced");
 
-console.log(`PASS: ${total} additional tasks across 6 lines (${total + window.TASKS_REPET.length + window.TASKS_LINE_12.length} total); runtime mapping, ${theoryKeys.size} shared rule keys/descriptions, all task-rule links, answer keys, sources, and line-15 slots validated.`);
+console.log(`PASS: ${total} additional tasks across 7 lines (${total + window.TASKS_REPET.length + window.TASKS_LINE_12.length} total); runtime mapping, ${theoryKeys.size} shared rule keys/descriptions, all task-rule links, answer keys, sources, and line-15/16 formats validated.`);

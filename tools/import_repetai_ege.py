@@ -4,10 +4,11 @@
 Usage:
   python3 tools/import_repetai_ege.py /path/to/repetai_ege_4_9-15.jsonl.txt
 
-Only lines 4, 9, 10, 13, 14 and 15 are appended. Lines 11 and 12 are already
-present in tasks_ege11.js and tasks_line12.js; they are validated in the bank
-checker instead of being duplicated here. Empty line-13 placeholders and
-repeated question statements are omitted.
+Only lines 4, 9, 10, 13, 14 and 15 are appended. Line 16 is imported separately
+by tools/import_repetai_ege_16.py. Lines 11 and 12 are already present in
+tasks_ege11.js and tasks_line12.js; they are validated in the bank checker
+instead of being duplicated here. Empty line-13 placeholders and repeated
+question statements are omitted.
 """
 from __future__ import annotations
 
@@ -74,6 +75,28 @@ THEORY_RULES: dict[int, dict[str, str]] = {
         "n-i-nn-v-prichastiyakh-i-otglagolnykh-prilagatelnykh#net-priznakov": "l15-n-participle",
         "n-i-nn-v-prichastiyakh-i-otglagolnykh-prilagatelnykh": "l15-participle",
         "n-i-nn-v-sushchestvitelnykh": "l15-noun",
+    },
+    16: {
+        "zapyataya-v-slozhnosochinennom-predlozhenii#obshchiy-chlen": "l16-ssp-common",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#bez-zapyatoy": "l16-ssp-common",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#obshchiy-chlen-i-povtor": "l16-ssp-common",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#chlen-odnoy-chasti": "l16-ssp-common",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#pravilo": "l16-ssp",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#protivitelnye": "l16-ssp",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#zapyataya-pered-soyuzom": "l16-ssp",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#povtoryayushchiysya-soyuz": "l16-ssp",
+        "zapyataya-v-slozhnosochinennom-predlozhenii#neskolko-chastey": "l16-ssp",
+        "zapyataya-v-slozhnosochinennom-predlozhenii": "l16-ssp",
+        "odnorodnye-i-neodnorodnye-opredeleniya": "l16-definitions",
+        "zapyataya-pri-odnorodnykh-chlenakh#da": "l16-da",
+        "zapyataya-pri-odnorodnykh-chlenakh#da-proverka": "l16-da",
+        "zapyataya-pri-odnorodnykh-chlenakh#neskolko-i": "l16-and",
+        "zapyataya-pri-odnorodnykh-chlenakh": "l16-homogeneous",
+        "povtoryayushchiesya-i-dvoynye-soyuzy#dvoynye": "l16-double",
+        "povtoryayushchiesya-i-dvoynye-soyuzy#dvoynye-zapyataya": "l16-double",
+        "povtoryayushchiesya-i-dvoynye-soyuzy": "l16-repeated",
+        "zapyataya-pered-i": "l16-and",
+        "vidy-slozhnykh-predlozheniy#tozhe-takzhe": "l16-ssp",
     },
 }
 

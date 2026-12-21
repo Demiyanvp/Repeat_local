@@ -40,8 +40,10 @@ for (const file of [
   "app/assets/www/tasks_line12.js",
   "app/assets/www/tasks_extra.js",
   "app/assets/www/tasks_extra_authored.js",
+  "app/assets/www/tasks_line16.js",
   "app/assets/www/theory_extra.js",
   "app/assets/www/tasks_imported_fipi.js",
+  "app/assets/www/tasks_imported_fipi_16.js",
   "app/assets/www/app.js",
   "app/assets/www/app_v6.js",
   "app/assets/www/lines.js"
@@ -87,6 +89,23 @@ assert.equal(importedRenderResult.hasSolutionIdea, true, "imported solution intr
 assert.equal(importedRenderResult.hasSourceLink, true, "imported task should link to its source page");
 assert.equal(importedRenderResult.noMissingTheoryLink, true, "source tasks without a local rule must not create a broken theory link");
 
+const line16RenderResult = vm.runInContext(`(() => {
+  const task = window.TASKS_LINE_16.find(item => item.id === 1253);
+  const html = resultBlockHTML(task, "wrong", { user: "1" });
+  return {
+    rows: task.rows.length,
+    hasSolutionIdea: html.includes(task.solutionIntro),
+    hasSourceLink: taskSourceHTML(task).includes("open original") || taskSourceHTML(task).includes("открыть оригинал"),
+    hasLocalRule: html.includes(window.ORTHO_RULE_TEXT["l16-double"]),
+    permutationsAccepted: answerMatches(window.TASKS_LINE_16.find(item => item.id === 1302), "4321")
+  };
+})()`, context);
+assert.equal(line16RenderResult.rows, 5, "line 16 should expose five numbered sentences");
+assert.equal(line16RenderResult.hasSolutionIdea, true, "line-16 solution idea should render");
+assert.equal(line16RenderResult.hasSourceLink, true, "line-16 task should link to its source page");
+assert.equal(line16RenderResult.hasLocalRule, true, "line-16 explanation should use the local shared rule text");
+assert.equal(line16RenderResult.permutationsAccepted, true, "line-16 answer variants should remain order-insensitive");
+
 const sheetDigitResult = vm.runInContext(`(() => {
   const task = window.TASKS_LINE_15.find(item => item.id === 1218);
   Session = { ids: [task.id], idx: 0, mode: "single" };
@@ -104,7 +123,7 @@ assert.equal(Object.values(defaultCounts).reduce((sum, count) => sum + Number(co
   "default variant should allow one task on the active line");
 assert.equal(defaultCounts[11], 1, "default variant should select one task from the active line");
 
-for (const line of [13, 14]) {
+for (const line of [13, 14, 16]) {
   vm.runInContext(`
     App.state.params = { counts: { ${line}: 1 } };
     buildVariant();
@@ -121,7 +140,7 @@ for (const line of [13, 14]) {
 
 const queueResult = vm.runInContext(`(() => {
   const first = window.LINE_BANKS[9][0].id;
-  const second = window.LINE_BANKS[15][0].id;
+  const second = window.LINE_BANKS[16][0].id;
   DB.setAns(first, false, "1", 1);
   DB.setAns(second, false, "1", 1);
   DB.load();
@@ -168,14 +187,14 @@ const queueResult = vm.runInContext(`(() => {
 assert.equal(queueResult.initialCount, 2, "mistake training should include errors from both lines");
 assert.equal(queueResult.initialNext, true);
 assert.equal(queueResult.nextAfterCorrect, true, "other errors must remain queued after a correct answer");
-assert.equal(queueResult.nextId, 15001, "next cross-line error should be selected");
+assert.equal(queueResult.nextId, 1253, "next cross-line line-16 error should be selected");
 assert.equal(queueResult.secondStillQueued, true);
 assert.equal(queueResult.lastHasNext, false, "last resolved error should finish the queue");
 assert.equal(queueResult.bothCleared, true);
-assert.equal(queueResult.afterWrongNextId, 15001, "a wrong answer should not block the following task");
+assert.equal(queueResult.afterWrongNextId, 1253, "a wrong answer should not block the following line-16 task");
 assert.equal(queueResult.afterWrongHasNext, false, "each error is visited at most once per run");
 assert.equal(queueResult.firstMistakeStillSaved, true, "an unresolved error must persist after the run");
 assert.equal(queueResult.resolvedSecondRemoved, true, "a correctly resolved error should be removed");
 assert.deepEqual(Array.from(queueResult.globalRemainingMistakes), [9001]);
 
-console.log("PASS: up-to-8-digit answer entry, imported solution/source rendering, one-line variants (13, 14), and global mistake queue navigation.");
+console.log("PASS: up-to-8-digit entry, imported solution/source rendering, line-16 rules and permutations, one-line variants (13, 14, 16), and global mistake queue navigation.");
