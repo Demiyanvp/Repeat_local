@@ -25,8 +25,11 @@ function setGapLetter(t, ri, gi, ch) {
 }
 
 const GAP_CHOICES = ["А", "Е", "Ё", "И", "О", "У", "Ы", "Э", "Ю", "Я"];
+const FULL_GAP_CHOICES = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split("");
 function gapChoicesFor(t) {
-  if (taskLineNo(t) === 10) return "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split("");
+  const line = taskLineNo(t);
+  /* В заданиях 10 и 11 пропуски бывают не только в гласных: например, С в -ск-. */
+  if (line === 10 || line === 11) return FULL_GAP_CHOICES;
   return GAP_CHOICES;
 }
 

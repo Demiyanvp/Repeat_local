@@ -76,6 +76,27 @@ assert.equal(highDigitResult.maxlength, 8, "line 15 answer input should accept u
 assert.deepEqual(Array.from(highDigitResult.digits), ["1", "2", "3", "4", "5", "6", "7", "8"]);
 assert.equal(highDigitResult.reversedAnswerAccepted, true, "accepted answer permutations should remain order-insensitive");
 
+const gapKeyboardCoverage = vm.runInContext(`(() => {
+  const missing = [];
+  Object.keys(window.LINE_BANKS).forEach(line => {
+    window.LINE_BANKS[line].forEach(task => {
+      const choices = gapChoicesFor(task);
+      (task.expl || []).forEach(explanation => (explanation.let || []).forEach(letter => {
+        if (/^[А-ЯЁ]$/.test(letter) && !choices.includes(letter)) missing.push({ line, id: task.id, letter });
+      }));
+    });
+  });
+  const task880 = window.LINE_BANKS[11].find(task => task.id === 880);
+  return {
+    missing,
+    task880Required: task880.expl.find(item => item.n === 5).let[0],
+    task880HasRequiredKey: gapChoicesFor(task880).includes("С")
+  };
+})()`, context);
+assert.deepEqual(Array.from(gapKeyboardCoverage.missing), [], "every answer letter with a physical gap is available on its line keyboard");
+assert.equal(gapKeyboardCoverage.task880Required, "С", "task 880 row 5 requires С");
+assert.equal(gapKeyboardCoverage.task880HasRequiredKey, true, "line 11 keyboard must include С for task 880");
+
 const importedRenderResult = vm.runInContext(`(() => {
   const task = window.TASKS_LINE_9.find(item => item.id === 682);
   const html = resultBlockHTML(task, "wrong", { user: "1" });
@@ -197,4 +218,4 @@ assert.equal(queueResult.firstMistakeStillSaved, true, "an unresolved error must
 assert.equal(queueResult.resolvedSecondRemoved, true, "a correctly resolved error should be removed");
 assert.deepEqual(Array.from(queueResult.globalRemainingMistakes), [9001]);
 
-console.log("PASS: up-to-8-digit entry, imported solution/source rendering, line-16 rules and permutations, one-line variants (13, 14, 16), and global mistake queue navigation.");
+console.log("PASS: line-11 required-letter keyboard coverage, up-to-8-digit entry, imported source rendering, line-16 rules/permutations, single-line variants, and global mistake queue navigation.");
