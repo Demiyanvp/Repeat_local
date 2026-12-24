@@ -9,10 +9,15 @@ WWW = ROOT / "app" / "assets" / "www"
 OUT = pathlib.Path(os.environ.get("REPET_PREVIEW_OUT", ROOT / "build" / "preview.html"))
 
 html = (WWW / "index.html").read_text(encoding="utf-8")
-css = (WWW / "style.css").read_text(encoding="utf-8")
 files = re.findall(r'<script\s+src=["\']([^"\']+\.js)["\']\s*></script>', html)
+styles = re.findall(r'<link\s+rel=["\']stylesheet["\']\s+href=["\']([^"\']+\.css)["\']\s*>', html)
 
-html = html.replace('<link rel="stylesheet" href="style.css">', "<style>\n" + css + "\n</style>")
+for name in styles:
+    css_path = WWW / name
+    if not css_path.is_file():
+        raise FileNotFoundError(f"Stylesheet указан в index.html, но не найден: {css_path}")
+    css = css_path.read_text(encoding="utf-8")
+    html = html.replace(f'<link rel="stylesheet" href="{name}">', "<style>\n" + css + "\n</style>")
 for name in files:
     source = WWW / name
     if not source.is_file():

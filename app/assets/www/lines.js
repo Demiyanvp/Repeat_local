@@ -1,6 +1,6 @@
 /* ============================================================
-   Линии заданий: банк заданий, теория, прогресс и метрики
-   привязаны к выбранной линии (11, 12, ...).
+   Типы/номера заданий: банк, теория, прогресс и метрики
+   привязаны к выбранному типу (9–16).
    Подключается последним — после app.js и app_v6.js.
    ============================================================ */
 (function () {
@@ -13,10 +13,11 @@
     12: { name: "Окончания глаголов и причастий", topic: "Окончания и формы глагола", short: "Окончания" },
     13: { name: "Правописание НЕ и НИ", topic: "Правописание НЕ и НИ", short: "НЕ/НИ" },
     14: { name: "Слитно, раздельно, через дефис", topic: "Слитное и раздельное написание", short: "Слитно/раздельно" },
-    15: { name: "Н и НН", topic: "Н и НН", short: "Н/НН" }
+    15: { name: "Н и НН", topic: "Н и НН", short: "Н/НН" },
+    16: { name: "Знаки препинания", topic: "Знаки препинания при однородных членах и в ССП", short: "Пунктуация" }
   };
 
-  /* линии, для которых импортирован банк заданий */
+  /* Типы/номера, для которых импортирован банк заданий */
   window.LINE_BANKS = {};
   if (window.TASKS_LINE_4 && window.TASKS_LINE_4.length) window.LINE_BANKS[4] = window.TASKS_LINE_4;
   if (window.TASKS_LINE_9 && window.TASKS_LINE_9.length) window.LINE_BANKS[9] = window.TASKS_LINE_9;
@@ -25,12 +26,14 @@
   if (window.TASKS_LINE_12 && window.TASKS_LINE_12.length) window.LINE_BANKS[12] = window.TASKS_LINE_12;
   if (window.TASKS_LINE_13 && window.TASKS_LINE_13.length) window.LINE_BANKS[13] = window.TASKS_LINE_13;
   if (window.TASKS_LINE_14 && window.TASKS_LINE_14.length) window.LINE_BANKS[14] = window.TASKS_LINE_14;
-  /* Каждое задание знает свою линию, в том числе в смешанном варианте. */
+  if (window.TASKS_LINE_15 && window.TASKS_LINE_15.length) window.LINE_BANKS[15] = window.TASKS_LINE_15;
+  if (window.TASKS_LINE_16 && window.TASKS_LINE_16.length) window.LINE_BANKS[16] = window.TASKS_LINE_16;
+  /* У каждого задания сохранён номер типа, в том числе в смешанном варианте. */
   Object.keys(window.LINE_BANKS).forEach(line => {
     window.LINE_BANKS[line].forEach(task => { task.line = Number(line); });
   });
 
-  /* Теория хранится отдельно по каждой линии; глобальная THEORY остаётся активной для старых экранов. */
+  /* Теория хранится отдельно по каждому типу; глобальная THEORY остаётся активной для старых экранов. */
   window.LINE_THEORY = { 11: window.THEORY || [] };
   if (window.THEORY_LINE_4) window.LINE_THEORY[4] = window.THEORY_LINE_4;
   if (window.THEORY_LINE_9) window.LINE_THEORY[9] = window.THEORY_LINE_9;
@@ -38,11 +41,13 @@
   if (window.THEORY_LINE_12) window.LINE_THEORY[12] = window.THEORY_LINE_12;
   if (window.THEORY_LINE_13) window.LINE_THEORY[13] = window.THEORY_LINE_13;
   if (window.THEORY_LINE_14) window.LINE_THEORY[14] = window.THEORY_LINE_14;
+  if (window.THEORY_LINE_15) window.LINE_THEORY[15] = window.THEORY_LINE_15;
+  if (window.THEORY_LINE_16) window.LINE_THEORY[16] = window.THEORY_LINE_16;
 
   const AVAILABLE = Object.keys(window.LINE_BANKS).map(Number).sort((a, b) => a - b);
 
-  /* ---------- список линий для экранов ---------- */
-  window.LINES = [4, 9, 10, 11, 12, 13, 14, 15].map(id => {
+  /* ---------- список типов заданий для экранов ---------- */
+  window.LINES = [4, 9, 10, 11, 12, 13, 14, 15, 16].map(id => {
     const bank = window.LINE_BANKS[id];
     return {
       id: id,
@@ -53,7 +58,7 @@
     };
   });
 
-  /* ---------- текущая линия ---------- */
+  /* ---------- выбранный тип задания ---------- */
   window.currentLine = function () {
     const fallback = window.LINE_BANKS[11] ? 11 : (AVAILABLE[0] || 11);
     const raw = (DB.data.settings && DB.data.settings.line) || fallback;
@@ -61,14 +66,14 @@
     return window.LINE_BANKS[n] ? n : (AVAILABLE[0] || 11);
   };
 
-  /* подменяет глобальные TASKS/THEORY/META под линию — остальной код не трогаем */
+  /* подменяет глобальные TASKS/THEORY/META под выбранный тип — остальной код не трогаем */
   window.applyLine = function (silent) {
     const line = window.currentLine();
     const bank = window.LINE_BANKS[line] || [];
     const theory = window.LINE_THEORY[line] || [];
     const info = window.LINE_INFO[line] || {};
 
-    /* Вопросы импортированы вместе с банком: сохраняем точную формулировку каждой линии. */
+    /* Вопросы импортированы вместе с банком: сохраняем точную формулировку каждого типа. */
     bank.forEach(t => { t.line = line; });
     window.TASKS = bank.slice();
     window.THEORY = theory;
@@ -78,7 +83,7 @@
       topic: info.topic || info.name || ("Задание №" + line),
       lineName: info.name || ""
     });
-    /* карточки правил собираются из теории линии */
+    /* карточки правил собираются из теории выбранного типа */
     window.FLASHCARDS = [];
     theory.forEach(t => (t.rows || []).forEach((r, i) => {
       window.FLASHCARDS.push({
@@ -90,26 +95,26 @@
     return line;
   };
 
-  /* какие линии готовы — для бейджей в интерфейсе */
+  /* какие типы готовы — для бейджей в интерфейсе */
   window.readyLines = function () { return AVAILABLE.slice(); };
 
-  /* ---------- переключение линии из интерфейса ---------- */
+  /* ---------- переключение типа задания из интерфейса ---------- */
   window.switchLine = function (id) {
     const n = Number(id);
     if (!window.LINE_BANKS[n]) {
-      toast("Линия №" + n + " ещё в разработке");
+      toast("Тип/номер №" + n + " ещё в разработке");
       return;
     }
     if (n === window.currentLine()) {
-      toast("Линия №" + n + " уже открыта");
+      toast("Тип/номер №" + n + " уже открыт");
       goTab("home");
       return;
     }
     DB.data.settings.line = n;
     DB.save();
     window.applyLine();
-    /* активную тренировку сбрасываем: задания другой линии в ней невалидны */
-    try { if (typeof Session !== "undefined" && Session) { Session.ids = []; Session.idx = 0; Session.results = {}; window.Session = null; } } catch (e) {}
+    /* Активный смешанный вариант не зависит от выбранного типа — сохраняем его для продолжения. */
+    try { if (typeof persistActiveVariantSession === "function") persistActiveVariantSession(); } catch (e) {}
     App.state.screen = "home"; App.state.tab = "home"; App.state.params = {};
     render(true);
     window.scrollTo(0, 0);
@@ -117,11 +122,11 @@
     toast("Открыто задание №" + n + " · " + window.META.topic);
   };
 
-  /* Запуск правила из вкладки теории переводит тренировку на выбранную линию,
+  /* Запуск правила из вкладки теории переводит тренировку на выбранный тип,
      не смешивая задания соседних номеров. */
   window.trainTheoryRule = function (line, skill) {
     const n = Number(line);
-    if (!window.LINE_BANKS[n]) { toast("Для этой линии пока нет заданий"); return; }
+    if (!window.LINE_BANKS[n]) { toast("Для этого типа заданий пока нет банка"); return; }
     DB.data.settings.line = n;
     DB.save();
     window.applyLine(true);
@@ -136,7 +141,7 @@
       if (mode === "skill" && opts && opts.skill) {
         const pool = window.TASKS.filter(t => t.theory.indexOf(opts.skill) >= 0);
         if (!pool.length) {
-          toast("По этому правилу отдельных заданий нет — открываю всю линию");
+          toast("По этому правилу отдельных заданий нет — открываю весь тип/номер");
           return _startTrain("mix", {});
         }
       }
@@ -144,7 +149,7 @@
     };
   }
 
-  /* ---------- метрики считаем по активной линии ---------- */
+  /* ---------- метрики считаем по активному типу ---------- */
   const _summary = DB.summary;
   DB.summary = function () {
     const total = window.TASKS.length;
@@ -162,7 +167,7 @@
     };
   };
 
-  /* сводка по всем линиям — для экрана «О приложении» и переключателя */
+  /* сводка по всем типам — для экрана «О приложении» и переключателя */
   window.linesSummary = function () {
     return LINES.map(l => {
       let correct = 0;
@@ -172,7 +177,7 @@
   };
 
   /* ---------- старт ----------
-     применяем линию только когда база уже загружена (экран ещё не нарисован,
+     применяем тип только когда база уже загружена (экран ещё не нарисован,
      поэтому просто откладываем до первого db-ready) */
   if (DB && DB.data) {
     window.applyLine();

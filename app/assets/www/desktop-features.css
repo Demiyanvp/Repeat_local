@@ -1,0 +1,74 @@
+/* Session continuity, dictionary and desktop navigation */
+.nav-item{position:relative}
+.nav-item .dot{top:5px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%}
+.nav-resume{position:fixed;left:14px;right:14px;bottom:calc(var(--nav-h) + var(--safe-b) + 12px);z-index:49;min-height:54px;padding:9px 12px;border:1px solid var(--line);border-radius:15px;background:var(--glass);box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;text-align:left;color:var(--ink)}
+.nav-resume-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:var(--primary);color:#fff;flex:0 0 auto}
+.nav-resume b,.nav-resume small{display:block}
+.nav-resume b{font-size:13px;font-weight:800}
+.nav-resume small{font-size:11px;color:var(--muted);margin-top:2px}
+.nav-resume > svg{margin-left:auto;color:var(--muted)}
+body.has-active-session .content{padding-bottom:calc(var(--nav-h) + 100px + var(--safe-b))}
+.variant-timer{border-color:var(--line);background:var(--surface)}
+.variant-timer input{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;background:var(--track);position:relative;outline:0;cursor:pointer;flex:0 0 auto}
+.variant-timer input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+.variant-timer input:checked{background:var(--primary)}
+.variant-timer input:checked::after{transform:translateX(18px)}
+.variant-duration{padding-top:12px;border-top:1px solid var(--line-2)}
+.dict-select-row{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.dict-select-row select{max-width:76%;min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 9px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:12px}
+.dict-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:var(--muted)}
+.dict-meta .pill{padding:2px 7px;font-size:10px}
+.dict-l small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.clear-answer{width:34px;height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);transition:color .15s,background .15s}
+.clear-answer:active{color:var(--red);background:var(--red-soft)}
+.stats-filter{overflow:hidden}
+.stats-line-list{background:transparent;border:0;box-shadow:none;overflow:visible}
+.stats-line-list .list-row{margin-bottom:8px;padding:12px;border:1px solid var(--line-2);border-radius:13px;background:var(--surface);box-shadow:var(--shadow)}
+.line-row-number{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--primary-soft);color:var(--primary);font-weight:800;flex:0 0 auto}
+.session-history-card{overflow:hidden;margin-bottom:9px}
+.session-history-head{display:flex;align-items:center;gap:11px;width:100%;min-height:68px;padding:12px;text-align:left;background:var(--surface)}
+.session-history-head:active{background:var(--surface-2)}
+.session-history-head .lr-t,.session-history-head .lr-s{display:block}
+.session-history-details{padding:11px 12px 13px;border-top:1px solid var(--line-2);background:var(--surface-2)}
+.session-task-list{display:flex;flex-direction:column;gap:7px}
+.session-task-row{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.session-task-open{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left}
+.session-task-open .grow{font-size:12.5px;font-weight:700}
+.stats-skill-row{background:var(--surface);border-radius:12px;margin-bottom:7px}
+@media (min-width:900px){
+  :root{--nav-h:0px}
+  html,body{height:auto;min-height:100%;overflow-x:hidden}
+  #app{min-height:100vh;margin-left:228px}
+  .screen{min-height:100vh;max-width:1500px;margin:0 auto;width:100%}
+  .topbar{padding:14px 28px;min-height:68px}
+  .content{width:100%;max-width:1220px;margin:0 auto;padding:24px 30px 36px}
+  .content.no-nav{padding-bottom:30px}
+  .nav{position:fixed;left:0;top:0;right:auto;bottom:0;width:228px;height:100vh;padding:24px 13px 18px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;border-top:0;border-right:1px solid var(--line);box-shadow:2px 0 14px rgba(27,37,89,.04);overflow:visible}
+  .nav::before{content:"Репет 11";display:block;margin:0 10px 20px;padding:4px 4px 16px;border-bottom:1px solid var(--line);font-size:21px;font-weight:850;font-style:italic;letter-spacing:-.7px;color:var(--primary)}
+  .nav-item{position:relative;flex:0 0 52px;width:100%;height:52px;padding:0 13px 0 18px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:13px;border-radius:12px;font-size:14px;line-height:1.2;letter-spacing:0;text-align:left}
+  .nav-item > * + *{margin:0}
+  .nav-item svg{width:21px;height:21px;flex:0 0 21px}
+  .nav-item .dot{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:4px;height:25px;border-radius:4px;background:var(--primary)}
+  .nav-resume{left:13px;right:auto;bottom:18px;width:202px}
+  body.has-active-session .content{padding-bottom:36px}
+  .stat-grid > *{flex:1 1 calc(25% - 10px)}
+  .stats-line-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  .session-task-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dict-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;overflow:visible;background:transparent;border:0;box-shadow:none}
+  .dict-row{border:1px solid var(--line-2);border-radius:13px;margin-bottom:10px;box-shadow:var(--shadow)}
+  .dict-row:last-child{border-bottom:1px solid var(--line-2)}
+  .variant-lines{max-width:960px}
+  .variant-line{min-height:68px}
+  .content > .hero,.content > .card,.content > .list:not(.stats-line-list):not(.dict-results),.content > .variant-summary{max-width:1080px}
+}
+@media (min-width:1280px){
+  #app{margin-left:244px}
+  .nav{width:244px;padding-left:16px;padding-right:16px}
+  .nav-resume{left:16px;width:212px}
+}
+@media (max-width:420px){
+  .session-task-row{gap:5px;padding:7px}
+  .session-task-open{gap:6px}
+  .session-task-open .pill{padding:4px 7px;font-size:10.5px}
+  .dict-meta{font-size:10px}
+}

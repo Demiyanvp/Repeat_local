@@ -8,6 +8,12 @@
 # Local Android tooling
 .tool/
 
+# Windows desktop build output and staged application assets
+/desktop/node_modules/
+/desktop/web/
+/desktop/dist/
+/build/desktop-artifact/
+
 # Python cache
 __pycache__/
 *.py[cod]

@@ -1,0 +1,280 @@
+#!/usr/bin/env node
+/* Behavioral checks for global stats, saved variants, session snapshots and dictionary filters. */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const storage = {};
+const classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
+const document = {
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  getElementById: () => null,
+  addEventListener() {},
+  body: { style: {}, classList },
+  documentElement: { style: { setProperty() {} }, setAttribute() {} },
+  hidden: false
+};
+const context = {
+  console, document,
+  localStorage: {
+    getItem: key => storage[key] || null,
+    setItem: (key, value) => { storage[key] = value; },
+    removeItem: key => { delete storage[key]; }
+  },
+  navigator: {},
+  scrollTo() {}, addEventListener() {},
+  setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {},
+  confirm: () => true, alert() {},
+  window: null
+};
+context.window = context;
+vm.createContext(context);
+
+for (const file of [
+  "app/assets/www/data.js",
+  "app/assets/www/tasks2.js",
+  "app/assets/www/tasks_ege11.js",
+  "app/assets/www/theory_line12.js",
+  "app/assets/www/tasks_line12.js",
+  "app/assets/www/tasks_extra.js",
+  "app/assets/www/tasks_extra_authored.js",
+  "app/assets/www/tasks_line16.js",
+  "app/assets/www/theory_extra.js",
+  "app/assets/www/tasks_imported_fipi.js",
+  "app/assets/www/tasks_imported_fipi_16.js",
+  "app/assets/www/app.js",
+  "app/assets/www/app_v6.js",
+  "app/assets/www/lines.js",
+  "app/assets/www/app_enhancements.js"
+]) {
+  vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
+}
+
+vm.runInContext(`
+  DB.reset();
+  window.applyLine(true);
+  go = function (screen, params) {
+    App.state.history.push({ screen: App.state.screen, params: App.state.params });
+    App.state.screen = screen;
+    App.state.params = params || {};
+  };
+  render = function () {};
+`, context);
+
+const bankSummary = vm.runInContext(`({
+  lines: window.readyLines().slice(),
+  dictionaryRows: window.DICT.length,
+  defaultLines: selectedStatsLines().slice(),
+  totalStatsTasks: statsForLines(window.readyLines()).total
+})`, context);
+assert.deepEqual(Array.from(bankSummary.lines), [4, 9, 10, 11, 12, 13, 14, 15, 16]);
+assert.equal(bankSummary.totalStatsTasks, 838, "global stats should include every supported task type");
+assert.equal(bankSummary.dictionaryRows > 3000, true, "dictionary should include rows across all task types");
+assert.deepEqual(Array.from(bankSummary.defaultLines), Array.from(bankSummary.lines), "stats should default to all types/numbers");
+
+const tasksToSeed = vm.runInContext(`({
+  easy: window.LINE_BANKS[9][0],
+  hard: window.LINE_BANKS[16][0],
+  taskFour: window.LINE_BANKS[4][0]
+})`, context);
+vm.runInContext(`
+  DB.setAns(${tasksToSeed.easy.id}, true, "12", 5);
+  DB.setAns(${tasksToSeed.hard.id}, false, "1", 4);
+  DB.data.settings.statsLines = [9, 16];
+  DB.save();
+`, context);
+const filteredStats = vm.runInContext(`({
+  lines: selectedStatsLines().slice(),
+  data: statsForLines(selectedStatsLines()),
+  html: Screens.stats()
+})`, context);
+assert.deepEqual(Array.from(filteredStats.lines), [9, 16]);
+assert.equal(filteredStats.data.correct, 1);
+assert.equal(filteredStats.data.wrong, 1);
+assert.equal(filteredStats.data.total, 166);
+const answeredCard = vm.runInContext(`taskCardHTML(findTaskById(${tasksToSeed.easy.id}))`, context);
+assert.match(answeredCard, /class="clear-answer"/, "answered task cards should offer an individual reset action");
+assert.match(filteredStats.html, /Все типы/);
+assert.match(filteredStats.html, /№9/);
+assert.match(filteredStats.html, /№16/);
+
+vm.runInContext("DB.data.settings.statsLines = [9]; DB.save()", context);
+assert.deepEqual(Array.from(vm.runInContext("selectedStatsLines()", context)), [9], "stats can be filtered to one type");
+vm.runInContext("DB.data.settings.statsLines = window.readyLines(); DB.save()", context);
+
+vm.runInContext("startVariant()", context);
+vm.runInContext("setVariantSource('mistakes')", context);
+assert.equal(vm.runInContext("App.state.params.source", context), "mistakes", "builder source toggle should switch to error-only tasks");
+vm.runInContext("setVariantSource('all')", context);
+const initialBuilder = vm.runInContext(`({
+  source: App.state.params.source,
+  timerEnabled: App.state.params.timerEnabled,
+  html: Screens["variant-builder"]()
+})`, context);
+assert.equal(initialBuilder.source, "all");
+assert.equal(initialBuilder.timerEnabled, false, "variant timer should be off by default");
+assert.match(initialBuilder.html, /без времени/);
+assert.doesNotMatch(initialBuilder.html, /checked onchange="setVariantTimerEnabled/);
+vm.runInContext("setVariantTimerEnabled(true)", context);
+assert.equal(vm.runInContext("App.state.params.timerEnabled", context), true);
+vm.runInContext("setVariantTimerEnabled(false); App.state.params.counts = {9: 1}; App.state.params.timerMinutes = 0; buildVariant()", context);
+const builtVariant = vm.runInContext(`({
+  mode: Session.mode,
+  count: Session.ids.length,
+  line: taskLineNo(currentSessionTask()),
+  timeLimit: Session.timeLimit,
+  activeSaved: DB.data.activeSession && DB.data.activeSession.sessionId === Session.sessionId,
+  sessionId: Session.sessionId
+})`, context);
+assert.equal(builtVariant.mode, "variant");
+assert.equal(builtVariant.count, 1);
+assert.equal(builtVariant.line, 9);
+assert.equal(builtVariant.timeLimit, 0, "untimed variants should have no countdown");
+assert.equal(builtVariant.activeSaved, true, "active variant should be persisted");
+
+vm.runInContext(`App.state.params = {state:"input", input:"2"}; persistCurrentVariantDraft(); goTab("stats")`, context);
+const suspended = vm.runInContext(`({
+  screen: App.state.screen,
+  sameSession: DB.data.activeSession.sessionId === "${builtVariant.sessionId}",
+  draft: DB.data.activeSession.drafts[String(Session.ids[Session.idx])].input,
+  nav: navHTML()
+})`, context);
+assert.equal(suspended.screen, "stats");
+assert.equal(suspended.sameSession, true, "changing tabs must retain the active variant");
+assert.equal(suspended.draft, "2", "answer draft should survive tab navigation");
+assert.match(suspended.nav, /Продолжить вариант/);
+vm.runInContext("Session = null; resumeSession()", context);
+assert.equal(vm.runInContext("App.state.screen", context), "solve");
+assert.equal(vm.runInContext("App.state.params.input", context), "2");
+
+/* The persisted result list is a snapshot; opening/re-solving its task cannot rewrite it. */
+const taskId = builtVariant.count ? vm.runInContext("Session.ids[0]", context) : 0;
+vm.runInContext(`
+  DB.setAns(${taskId}, true, "12", 3);
+  Session.results[String(${taskId})] = true;
+  finishSession();
+`, context);
+const completedRecord = vm.runInContext(`DB.data.sessions[DB.data.sessions.length - 1]`, context);
+assert.equal(completedRecord.mode, "variant");
+assert.equal(completedRecord.tasks.length, 1);
+assert.equal(completedRecord.tasks[0].line, 9);
+assert.equal(completedRecord.tasks[0].correct, true);
+assert.equal(vm.runInContext("DB.data.activeSession", context), undefined, "finished variant should leave the resume queue");
+vm.runInContext(`App.state.screen = 'stats'; App.state.tab = 'stats'; App.state.params = {}; App.state.statsOpenSession = '${completedRecord.sid}'`, context);
+const detailHtml = vm.runInContext("Screens.stats()", context);
+assert.match(detailHtml, /Вариант/);
+assert.match(detailHtml, /toggleSessionDetails/);
+assert.match(detailHtml, /openHistoryTask/);
+assert.match(detailHtml, /deleteTaskResult/);
+assert.match(detailHtml, /№9/);
+const recordBeforeRetry = JSON.stringify(completedRecord);
+vm.runInContext(`openHistoryTask(${taskId})`, context);
+assert.equal(vm.runInContext("App.state.params.state", context), "input", "history task opens as a fresh unsolved attempt");
+assert.equal(vm.runInContext("Session.mode", context), "single", "history re-attempt is a standalone session");
+vm.runInContext(`DB.setAns(${taskId}, false, "1", 2)`, context);
+assert.equal(JSON.stringify(completedRecord), recordBeforeRetry, "repeat attempt must not mutate original session stats");
+
+/* A result can be removed without deleting the immutable session snapshot. */
+vm.runInContext(`DB.deleteAnswer(${taskId})`, context);
+assert.equal(vm.runInContext(`DB.ans(${taskId})`, context), null);
+assert.equal(JSON.stringify(completedRecord), recordBeforeRetry);
+
+/* The error-only variant takes its source pool exclusively from recorded mistakes. */
+vm.runInContext(`
+  DB.reset(); window.applyLine(true);
+  const wrong4 = window.LINE_BANKS[4][0];
+  const wrong15 = window.LINE_BANKS[15][0];
+  DB.setAns(wrong4.id, false, "1", 1);
+  DB.setAns(wrong15.id, false, "1", 1);
+  startMistakeVariant();
+`, context);
+const errorBuilder = vm.runInContext(`({
+  source: App.state.params.source,
+  line4: variantPoolForLine(4,"mistakes").length,
+  line15: variantPoolForLine(15,"mistakes").length,
+  html: Screens["variant-builder"]()
+})`, context);
+assert.equal(errorBuilder.source, "mistakes");
+assert.equal(errorBuilder.line4, 1);
+assert.equal(errorBuilder.line15, 1);
+assert.match(errorBuilder.html, /Только с ошибками/);
+vm.runInContext("App.state.params.counts = {4:1, 15:1}; buildVariant()", context);
+const mistakeVariant = vm.runInContext(`({
+  mode: Session.mode,
+  ids: Session.ids.slice(),
+  lines: Session.ids.map(id => taskLineNo(findTaskById(id)))
+})`, context);
+assert.equal(mistakeVariant.mode, "variant");
+assert.deepEqual(Array.from(mistakeVariant.lines).sort((a,b) => a-b), [4, 15]);
+assert(mistakeVariant.ids.every(id => vm.runInContext(`DB.isMistake(${id})`, context)), "error variant must not include an unflagged task");
+
+const htmlProfileHtml = vm.runInContext("Screens.profile()", context);
+assert.match(htmlProfileHtml, /Обновление приложения/);
+assert.match(htmlProfileHtml, /id="htmlUpdateRow"/);
+assert(htmlProfileHtml.indexOf("Обновление приложения") < htmlProfileHtml.indexOf('<div class="sect"><div class="t">Приложение'), "update action should be in settings, before the app-information section");
+assert.match(htmlProfileHtml, /Вариант только из ошибок/);
+const dictionaryHtml = vm.runInContext(`(() => {
+  App.state.params = {dictLine:16, dictGroup:"hard", dictRule:"", q:""};
+  return Screens.dict();
+})()`, context);
+assert.match(dictionaryHtml, /№16/);
+assert.match(dictionaryHtml, /Сложные/);
+assert.match(dictionaryHtml, /Легко ошибиться/);
+assert.match(dictionaryHtml, /Правило/);
+
+vm.runInContext("toast = function () {}", context);
+context.fetch = async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({
+    tag_name: "v1.7.0",
+    html_url: "https://github.com/Demiyanvp/Repeat_local/releases/tag/v1.7.0",
+    assets: [{name: "Repet11.html"}, {name: "Repet11.apk"}]
+  })
+});
+(async () => {
+  await vm.runInContext("checkDesktopUpdates()", context);
+  const desktopFallback = vm.runInContext("window.desktopUpdateState", context);
+  assert.equal(desktopFallback.state, "idle");
+  assert.equal(desktopFallback.message, "Автообновление доступно в Windows-приложении.");
+
+  await vm.runInContext("checkHtmlUpdates()", context);
+  const htmlStatus = vm.runInContext("window.htmlUpdateState", context);
+  assert.equal(htmlStatus.state, "available");
+  assert.equal(htmlStatus.version, "1.7.0");
+  assert.equal(htmlStatus.hasHtml, true);
+  assert.equal(htmlStatus.hasApk, true);
+  assert.equal(vm.runInContext('compareUpdateVersions("v1.7.0", "1.6.0")', context), 1);
+  assert.match(vm.runInContext("Screens.profile()", context), /Открыть релизы/);
+
+  context.fetch = async () => ({ok: false, status: 404});
+  await vm.runInContext("checkHtmlUpdates()", context);
+  const missingRelease = vm.runInContext("window.htmlUpdateState", context);
+  assert.equal(missingRelease.state, "error");
+  assert.match(missingRelease.message, /Релизы ещё не опубликованы/);
+
+  vm.runInContext(`window.Native = {
+    deviceInfo: () => "{}",
+    openLatestRelease: () => { window.releaseOpened = true; }
+  }`, context);
+  const androidProfileHtml = vm.runInContext("Screens.profile()", context);
+  assert.match(androidProfileHtml, /id="androidUpdateRow"/);
+  assert.doesNotMatch(androidProfileHtml, /id="htmlUpdateRow"/);
+  vm.runInContext("openAndroidReleasePage()", context);
+  assert.equal(vm.runInContext("window.releaseOpened", context), true);
+  context.location = {href: "file:///android_asset/www/index.html"};
+  vm.runInContext(`window.Native = {deviceInfo: () => "{}"}; openAndroidReleasePage()`, context);
+  assert.equal(context.location.href, "https://github.com/Demiyanvp/Repeat_local/releases/latest", "older Android shells should fall back to the existing external-link handler");
+
+  context.desktopBridge = { isDesktop: true };
+  const desktopProfileHtml = vm.runInContext("Screens.profile()", context);
+  assert.match(desktopProfileHtml, /id="desktopUpdateRow"/);
+  assert.doesNotMatch(desktopProfileHtml, /id="htmlUpdateRow"|id="androidUpdateRow"/);
+  console.log("PASS: global/selectable stats, timer-off variants, persistent resume, error-only builder, categorized dictionary, and platform-specific update actions.");
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

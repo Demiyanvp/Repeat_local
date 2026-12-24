@@ -25,6 +25,7 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+    private static final String LATEST_RELEASE_URL = "https://github.com/Demiyanvp/Repeat_local/releases/latest";
     private WebView web;
     private FrameLayout root;
 
@@ -128,6 +129,19 @@ public class MainActivity extends Activity {
     private class Native {
         @JavascriptInterface
         public void ready() { notifyReady(); }
+
+        @JavascriptInterface
+        public void openLatestRelease() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(LATEST_RELEASE_URL)));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Не удалось открыть страницу релизов", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
 
         @JavascriptInterface
         public void vibrate(int ms) {
