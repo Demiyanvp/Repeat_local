@@ -1,0 +1,74 @@
+name: Windows desktop release
+
+on:
+  push:
+    branches:
+      - "arena/**"
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out tagged or selected branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Verify tag matches desktop version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          test "$GITHUB_REF_NAME" = "v${version}" || {
+            echo "Expected tag v${version}, got ${GITHUB_REF_NAME}" >&2
+            exit 1
+          }
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Windows installer and update manifest
+        working-directory: desktop
+        run: npm run dist:win
+
+      - name: Publish GitHub release for the updater
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          installer="desktop/dist/Repet11-Setup-${version}.exe"
+          gh release create "$GITHUB_REF_NAME" \
+            "$installer" \
+            "${installer}.blockmap" \
+            "desktop/dist/latest.yml" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Репет 11 ${GITHUB_REF_NAME}" \
+            --notes "Windows-версия Репет 11 ${version}."
+
+      - name: Attach Windows installer to this workflow run
+        if: github.ref_type == 'branch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Repet11-Windows-Setup-${{ github.run_number }}
+          path: |
+            desktop/dist/Repet11-Setup-*.exe
+            desktop/dist/Repet11-Setup-*.exe.blockmap
+            desktop/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 14

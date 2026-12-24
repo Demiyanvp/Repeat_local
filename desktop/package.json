@@ -1,0 +1,64 @@
+{
+  "name": "repet11-desktop",
+  "version": "1.6.0",
+  "description": "Репет 11 — офлайн-тренажёр ЕГЭ по русскому языку для Windows",
+  "author": "Demiyanvp",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:web": "node prepare-web.cjs",
+    "dev": "npm run prepare:web && electron .",
+    "dist:win": "npm run prepare:web && electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ru.repet11.desktop",
+    "productName": "Репет 11",
+    "artifactName": "Repet11-Setup-${version}.${ext}",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "web",
+        "to": "www",
+        "filter": ["**/*"]
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": ["nsis"],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Demiyanvp",
+        "repo": "Repeat_local",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

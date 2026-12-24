@@ -972,6 +972,83 @@ body[data-theme="amoled"] .variant-line.selected{background:#111}
 body.dark .variant-summary{background:var(--surface)}
 
 </style>
+<style>
+/* Session continuity, dictionary and desktop navigation */
+.nav-item{position:relative}
+.nav-item .dot{top:5px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%}
+.nav-resume{position:fixed;left:14px;right:14px;bottom:calc(var(--nav-h) + var(--safe-b) + 12px);z-index:49;min-height:54px;padding:9px 12px;border:1px solid var(--line);border-radius:15px;background:var(--glass);box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;text-align:left;color:var(--ink)}
+.nav-resume-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:var(--primary);color:#fff;flex:0 0 auto}
+.nav-resume b,.nav-resume small{display:block}
+.nav-resume b{font-size:13px;font-weight:800}
+.nav-resume small{font-size:11px;color:var(--muted);margin-top:2px}
+.nav-resume > svg{margin-left:auto;color:var(--muted)}
+body.has-active-session .content{padding-bottom:calc(var(--nav-h) + 100px + var(--safe-b))}
+.variant-timer{border-color:var(--line);background:var(--surface)}
+.variant-timer input{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;background:var(--track);position:relative;outline:0;cursor:pointer;flex:0 0 auto}
+.variant-timer input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+.variant-timer input:checked{background:var(--primary)}
+.variant-timer input:checked::after{transform:translateX(18px)}
+.variant-duration{padding-top:12px;border-top:1px solid var(--line-2)}
+.dict-select-row{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.dict-select-row select{max-width:76%;min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 9px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:12px}
+.dict-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:var(--muted)}
+.dict-meta .pill{padding:2px 7px;font-size:10px}
+.dict-l small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.clear-answer{width:34px;height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);transition:color .15s,background .15s}
+.clear-answer:active{color:var(--red);background:var(--red-soft)}
+.stats-filter{overflow:hidden}
+.stats-line-list{background:transparent;border:0;box-shadow:none;overflow:visible}
+.stats-line-list .list-row{margin-bottom:8px;padding:12px;border:1px solid var(--line-2);border-radius:13px;background:var(--surface);box-shadow:var(--shadow)}
+.line-row-number{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--primary-soft);color:var(--primary);font-weight:800;flex:0 0 auto}
+.session-history-card{overflow:hidden;margin-bottom:9px}
+.session-history-head{display:flex;align-items:center;gap:11px;width:100%;min-height:68px;padding:12px;text-align:left;background:var(--surface)}
+.session-history-head:active{background:var(--surface-2)}
+.session-history-head .lr-t,.session-history-head .lr-s{display:block}
+.session-history-details{padding:11px 12px 13px;border-top:1px solid var(--line-2);background:var(--surface-2)}
+.session-task-list{display:flex;flex-direction:column;gap:7px}
+.session-task-row{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.session-task-open{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left}
+.session-task-open .grow{font-size:12.5px;font-weight:700}
+.stats-skill-row{background:var(--surface);border-radius:12px;margin-bottom:7px}
+@media (min-width:900px){
+  :root{--nav-h:0px}
+  html,body{height:auto;min-height:100%;overflow-x:hidden}
+  #app{min-height:100vh;margin-left:228px}
+  .screen{min-height:100vh;max-width:1500px;margin:0 auto;width:100%}
+  .topbar{padding:14px 28px;min-height:68px}
+  .content{width:100%;max-width:1220px;margin:0 auto;padding:24px 30px 36px}
+  .content.no-nav{padding-bottom:30px}
+  .nav{position:fixed;left:0;top:0;right:auto;bottom:0;width:228px;height:100vh;padding:24px 13px 18px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;border-top:0;border-right:1px solid var(--line);box-shadow:2px 0 14px rgba(27,37,89,.04);overflow:visible}
+  .nav::before{content:"Репет 11";display:block;margin:0 10px 20px;padding:4px 4px 16px;border-bottom:1px solid var(--line);font-size:21px;font-weight:850;font-style:italic;letter-spacing:-.7px;color:var(--primary)}
+  .nav-item{position:relative;flex:0 0 52px;width:100%;height:52px;padding:0 13px 0 18px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:13px;border-radius:12px;font-size:14px;line-height:1.2;letter-spacing:0;text-align:left}
+  .nav-item > * + *{margin:0}
+  .nav-item svg{width:21px;height:21px;flex:0 0 21px}
+  .nav-item .dot{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:4px;height:25px;border-radius:4px;background:var(--primary)}
+  .nav-resume{left:13px;right:auto;bottom:18px;width:202px}
+  body.has-active-session .content{padding-bottom:36px}
+  .stat-grid > *{flex:1 1 calc(25% - 10px)}
+  .stats-line-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  .session-task-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dict-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;overflow:visible;background:transparent;border:0;box-shadow:none}
+  .dict-row{border:1px solid var(--line-2);border-radius:13px;margin-bottom:10px;box-shadow:var(--shadow)}
+  .dict-row:last-child{border-bottom:1px solid var(--line-2)}
+  .variant-lines{max-width:960px}
+  .variant-line{min-height:68px}
+  .content > .hero,.content > .card,.content > .list:not(.stats-line-list):not(.dict-results),.content > .variant-summary{max-width:1080px}
+}
+@media (min-width:1280px){
+  #app{margin-left:244px}
+  .nav{width:244px;padding-left:16px;padding-right:16px}
+  .nav-resume{left:16px;width:212px}
+}
+@media (max-width:420px){
+  .session-task-row{gap:5px;padding:7px}
+  .session-task-open{gap:6px}
+  .session-task-open .pill{padding:4px 7px;font-size:10.5px}
+  .dict-meta{font-size:10px}
+}
+
+</style>
 <script>
 /* фон до загрузки темы: берём сохранённую тему, иначе светлый фон приложения —
    чтобы при старте не мигала белая полоса */
@@ -997,7 +1074,7 @@ body.dark .variant-summary{background:var(--surface)}
 <body>
 <div id="splash">
   <div class="lm">Репет<span style="font-style:normal;font-size:15px;vertical-align:6px">11</span></div>
-  <div class="sb">ЕГЭ · русский язык · тренажёр по линиям</div>
+  <div class="sb">ЕГЭ · русский язык · тренажёр по типам заданий</div>
   <div class="dots"><i></i><i></i><i></i></div>
 </div>
 <div id="app"></div>
@@ -1009,7 +1086,7 @@ body.dark .variant-summary{background:var(--surface)}
    Формат: rows -> parts (части слова вокруг пропуска), answer, expl
    Уровни: 1 лёгкое, 2 среднее, 3 сложное
    ============================================================ */
-window.APP_VERSION = "1.5";
+window.APP_VERSION = "1.6.0";
 
 window.LINES = [
   { id: 9,  name: "Правописание корней", count: 0, ready: false },
@@ -13999,7 +14076,7 @@ window.THEORY_LINE_12 = [
  {
   "id": "zapomnit-gl",
   "num": 16,
-  "title": "Запомнить: слова-ловушки линии 12",
+  "title": "Запомнить: слова-ловушки типа №12",
   "group": "Запомнить",
   "rows": [
    {
@@ -79609,7 +79686,7 @@ Screens.tasks = function () {
       <div class="tb-title">Задание №${window.META.taskNo}</div>
       <div class="tb-sub">${esc(window.META.topic)} · ${TASKS.length} заданий</div>
     </div>
-    <button class="tb-btn" onclick="openSheet('lines')" title="Линии заданий">${I.layers()}</button>
+    <button class="tb-btn" onclick="openSheet('lines')" title="Типы заданий">${I.layers()}</button>
     <button class="tb-btn" onclick="openSheet('progress')" title="Прогресс">${I.stats()}</button>
   </header>
   <div class="content">
@@ -79634,7 +79711,7 @@ Screens.tasks = function () {
       ${list.length ? list.map(taskCardHTML).join("") : emptyStateHTML(filt, q)}
     </div>
 
-    <div class="tiny muted mt" style="text-align:center;line-height:1.5">Источник и ссылка указаны в задании; авторские подборки — учебные примеры, не полный официальный банк ФИПИ.<br>Теория по линии №${window.META.taskNo}: ${esc(window.META.topic)}</div>
+    <div class="tiny muted mt" style="text-align:center;line-height:1.5">Источник и ссылка указаны в задании; авторские подборки — учебные примеры, не полный официальный банк ФИПИ.<br>Теория по типу/номеру №${window.META.taskNo}: ${esc(window.META.topic)}</div>
   </div>
   ${navHTML()}`;
 };
@@ -79769,7 +79846,7 @@ function startTrain(mode, opts) {
     ids = ids.slice(0, 10);
   }
   if (!ids.length && mode === "mistakes") {
-    toast("Ошибок пока нет ни в одной линии");
+    toast("Ошибок пока нет ни в одном типе заданий");
     return;
   }
   if (!ids.length) ids = all;
@@ -79820,7 +79897,7 @@ Screens.solve = function () {
     ${Session.exam ? `<div class="pill gray" id="tmr">${I.clock()} ${fmtTime(remaining())}</div>` : ""}
     <button class="tb-btn" onclick="openSheet('sheet')">${I.list()}</button>
   </header>
-  <div class="content no-nav" style="${Session.exam ? "padding-bottom:120px" : "padding-bottom:24px"}">
+  <div class="content no-nav" style="${Session.exam ? "padding-bottom:120px" : Session.mode === "variant" ? "padding-bottom:88px" : "padding-bottom:24px"}">
     ${Session.ids.length > 1 ? `<div class="bar" style="height:5px;margin-bottom:14px"><i style="width:${Math.round((Session.idx) / Session.ids.length * 100)}%"></i></div>` : ""}
 
     <div class="task-text">${esc(t.q)}</div>
@@ -79839,7 +79916,7 @@ Screens.solve = function () {
 
     <div class="tiny muted mt" style="text-align:center;padding-bottom:8px">Источник: ${taskSourceHTML(t)}</div>
   </div>
-  ${st === "input" ? "" : navHTML()}
+  ${st !== "input" || Session.mode === "variant" ? navHTML() : ""}
   ${st === "input" && Session.exam ? `<div style="height:0"></div>` : ""}`;
 };
 
@@ -80123,7 +80200,7 @@ function selectTheoryLine(line) {
 }
 function trainTheoryLine(line) {
   const n = Number(line);
-  if (!window.LINE_BANKS[n]) { toast("Для этой линии пока нет заданий"); return; }
+  if (!window.LINE_BANKS[n]) { toast("Для этого типа заданий пока нет банка"); return; }
   DB.data.settings.line = n;
   DB.save();
   window.applyLine(true);
@@ -80140,7 +80217,7 @@ Screens.theory = function () {
     <div class="content">
       <div class="card pad">
         <div class="bold">По какому заданию открыть теорию?</div>
-        <div class="small muted mt-s">Выберите номер: правила, примеры и тренировка будут относиться только к этой линии.</div>
+        <div class="small muted mt-s">Выберите номер: правила, примеры и тренировка будут относиться только к этому типу/номеру.</div>
       </div>
       <div class="list mt">
         ${window.readyLines().map(n => {
@@ -80153,7 +80230,7 @@ Screens.theory = function () {
           </button>`;
         }).join("")}
       </div>
-      <div class="tiny muted mt" style="text-align:center">Номера 4, 9 и 10 доступны вместе с остальными готовыми линиями.</div>
+      <div class="tiny muted mt" style="text-align:center">Номера 4, 9 и 10 доступны вместе с остальными готовыми типами заданий.</div>
     </div>
     ${navHTML()}`;
   }
@@ -80305,8 +80382,8 @@ Screens.profile = function () {
     <div class="sect"><div class="t">Мои задания</div></div>
     <div class="list">
       <button class="list-row" onclick="goTab('tasks');setFilter('fav')"><div class="icon-tile red">${I.heart(true)}</div><div class="grow"><div class="lr-t">Избранное</div><div class="lr-s">${DB.data.favorites.length} ${decl(DB.data.favorites.length, "задание", "задания", "заданий")}</div></div>${I.chev()}</button>
-      <button class="list-row" onclick="goTab('tasks');setFilter('wrong')"><div class="icon-tile amber">${I.target()}</div><div class="grow"><div class="lr-t">С ошибками в этой линии</div><div class="lr-s">${TASKS.filter(t => DB.isMistake(t.id)).length} заданий · фильтр списка</div></div>${I.chev()}</button>
-      <button class="list-row" onclick="startTrain('mistakes')"><div class="icon-tile red">${I.refresh()}</div><div class="grow"><div class="lr-t">Разобрать ошибки во всех линиях</div><div class="lr-s">${allMistakeTasks().length} заданий в очереди</div></div>${I.chev()}</button>
+      <button class="list-row" onclick="goTab('tasks');setFilter('wrong')"><div class="icon-tile amber">${I.target()}</div><div class="grow"><div class="lr-t">С ошибками в этом типе</div><div class="lr-s">${TASKS.filter(t => DB.isMistake(t.id)).length} заданий · фильтр списка</div></div>${I.chev()}</button>
+      <button class="list-row" onclick="startTrain('mistakes')"><div class="icon-tile red">${I.refresh()}</div><div class="grow"><div class="lr-t">Разобрать ошибки по всем типам</div><div class="lr-s">${allMistakeTasks().length} заданий в очереди</div></div>${I.chev()}</button>
       <button class="list-row" onclick="goTab('stats')"><div class="icon-tile green">${I.stats()}</div><div class="grow"><div class="lr-t">Аналитика</div><div class="lr-s">Прогресс и слабые темы</div></div>${I.chev()}</button>
     </div>
 
@@ -80326,7 +80403,7 @@ Screens.profile = function () {
 
     <div class="sect"><div class="t">Приложение</div></div>
     <div class="list">
-      <button class="list-row" onclick="go('about')"><div class="icon-tile indigo">${I.info()}</div><div class="grow"><div class="lr-t">О приложении</div><div class="lr-s">Линии заданий, режим ответа, версия ${esc(window.APP_VERSION || "")}</div></div><span class="chev">${I.chev()}</span></button>
+      <button class="list-row" onclick="go('about')"><div class="icon-tile indigo">${I.info()}</div><div class="grow"><div class="lr-t">О приложении</div><div class="lr-s">Типы заданий, режим ответа, версия ${esc(window.APP_VERSION || "")}</div></div><span class="chev">${I.chev()}</span></button>
     </div>
 
     <div class="sect"><div class="t">Данные</div></div>
@@ -80338,7 +80415,7 @@ Screens.profile = function () {
     <div class="sect"><div class="t">Версия</div></div>
     <div class="card pad">
       <div class="row" style="justify-content:space-between"><div class="bold">Репет 11</div><div class="pill gray">v${window.APP_VERSION || "1.0"}</div></div>
-      <div class="small muted mt-s">Тренажёр русского языка. Открыто ${window.readyLines().length} ${decl(window.readyLines().length, "линия", "линии", "линий")}: ${window.readyLines().map(n => "№" + n).join(", ")}. Работает офлайн, без рекламы и регистрации; источник указан в каждой карточке.</div>
+      <div class="small muted mt-s">Тренажёр русского языка. Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "тип", "типа", "типов")} заданий: ${window.readyLines().map(n => "№" + n).join(", ")}. Работает офлайн, без рекламы и регистрации; источник указан в каждой карточке.</div>
       <div class="tiny muted mt">Устройство: ${dev ? esc(dev.model) + " · Android " + esc(dev.v) : "веб-превью"}</div>
     </div>
   </div>
@@ -80396,10 +80473,10 @@ function sheetHTML(kind) {
   }
   if (kind === "lines") {
     const cur = window.currentLine();
-    return `<div class="handle"></div><div class="st">Линии заданий</div>
+    return `<div class="handle"></div><div class="st">Типы заданий</div>
       <div class="sheet-lines">${window.linesSummary().map(l => `
         <button class="line-row ${l.id === cur ? "on" : ""} ${l.ready ? "" : "dim"}"
-                onclick="${l.ready ? `switchLine(${l.id});closeSheet()` : `toast('Линия №${l.id} в разработке')`}">
+                onclick="${l.ready ? `switchLine(${l.id});closeSheet()` : `toast('Тип/номер №${l.id} в разработке')`}">
           <div class="lr-num">${l.id}</div>
           <div class="grow">
             <div class="lr-t">Задание №${l.id}</div>
@@ -80411,8 +80488,8 @@ function sheetHTML(kind) {
             : `<span class="tiny muted">скоро</span>`}
         </button>`).join("")}
       </div>
-      <div class="mini-note mt">Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "линия", "линии", "линий")} с учебными заданиями. Прогресс по каждой линии считается отдельно — переключайтесь стрелками или здесь.</div>
-      <button class="btn soft block mt" onclick="closeSheet();go('about')">Все линии и версия</button>`;
+      <div class="mini-note mt">Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "тип", "типа", "типов")} заданий с учебным банком. Прогресс по каждому типу считается отдельно — переключайтесь здесь.</div>
+      <button class="btn soft block mt" onclick="closeSheet();go('about')">Все типы заданий и версия</button>`;
   }
   if (kind === "progress") {
     const s = DB.summary();
@@ -80477,8 +80554,8 @@ window.FLASHCARDS = (function () {
 })();
 
 const ONBOARD = [
-  { art: "🎯", t: "Выберите линию", p: "Тренируйтесь по доступным банкам: интерактивные задания, мгновенная проверка и разбор каждого ответа. Линии переключаются в один тап." },
-  { art: "📚", t: "Теория, которая работает", p: "Правила по каждой линии: сигнал в слове → что писать, с примерами и подсказками. Плюс 7 тем оформления и разбор ошибок." },
+  { art: "🎯", t: "Выберите тип/номер задания", p: "Тренируйтесь по доступным банкам: интерактивные задания, мгновенная проверка и разбор каждого ответа. Типы заданий переключаются в один тап." },
+  { art: "📚", t: "Теория, которая работает", p: "Правила по каждому типу задания: сигнал в слове → что писать, с примерами и подсказками. Плюс 7 тем оформления и разбор ошибок." },
   { art: "🔥", t: "Привычка решать каждый день", p: "Серия дней, слабые темы, карточки для памяти и полный вариант с оценкой. Без рекламы и регистрации — всё офлайн." }
 ];
 
@@ -80546,7 +80623,7 @@ Screens["variant-builder"] = function () {
       <div class="bold">Свой вариант</div>
       <div class="small muted mt-s">Выберите задания по одному номеру или нескольким. Из каждого банка случайно возьмутся нужные задания; размер — от 1 до 14.</div>
     </div>
-    <div class="sect"><div class="t">Номера и количество</div><div class="tiny muted">до 14 заданий</div></div>
+    <div class="sect"><div class="t">Типы и количество</div><div class="tiny muted">до 14 заданий</div></div>
     <div class="list variant-lines">
       ${window.readyLines().map(line => {
         const info = window.LINE_INFO[line] || {};
@@ -80558,9 +80635,9 @@ Screens["variant-builder"] = function () {
             <div class="grow"><div class="lr-t">${esc(info.name || ("Задание №" + line))}</div><div class="lr-s">${bank.length} заданий в банке</div></div>
           </div>
           <div class="variant-counter">
-            <button class="variant-step" onclick="changeVariantCount(${line},-1)" aria-label="Уменьшить количество заданий линии ${line}" ${count <= 0 ? "disabled" : ""}>−</button>
+            <button class="variant-step" onclick="changeVariantCount(${line},-1)" aria-label="Уменьшить количество заданий типа №${line}" ${count <= 0 ? "disabled" : ""}>−</button>
             <span class="variant-count" aria-live="polite">${count}</span>
-            <button class="variant-step" onclick="changeVariantCount(${line},1)" aria-label="Увеличить количество заданий линии ${line}" ${count >= bank.length || total >= 14 ? "disabled" : ""}>+</button>
+            <button class="variant-step" onclick="changeVariantCount(${line},1)" aria-label="Увеличить количество заданий типа №${line}" ${count >= bank.length || total >= 14 ? "disabled" : ""}>+</button>
           </div>
         </div>`;
       }).join("")}
@@ -81477,10 +81554,10 @@ Screens.about = function () {
       <div class="small muted mt-s">Тренажёр русского языка для подготовки к ЕГЭ. Работает без интернета, без рекламы и регистрации. Источники импортированных заданий и учебных подборок указаны в карточках; разборы доступны офлайн.</div>
     </div>
 
-    <div class="sect"><div class="t">Линии заданий</div></div>
+    <div class="sect"><div class="t">Типы заданий</div></div>
     <div class="list">
       ${lines.map(l => `
-        <div class="list-row ${l.ready ? "" : "dim"}" ${l.ready ? `onclick="switchLine(${l.id})"` : `onclick="toast('Линия №${l.id} в разработке')"`}>
+        <div class="list-row ${l.ready ? "" : "dim"}" ${l.ready ? `onclick="switchLine(${l.id})"` : `onclick="toast('Тип/номер №${l.id} в разработке')"`}>
           <div class="icon-tile ${l.ready ? "indigo" : "gray"}">${l.id}</div>
           <div class="grow"><div class="lr-t">Задание №${l.id}</div><div class="lr-s">${esc(l.name)}</div></div>
           ${l.ready ? `<span class="pill ${l.id === window.currentLine() ? "indigo" : "gray"}">${l.count}</span>` : `<span class="tiny muted">скоро</span>`}
@@ -81490,7 +81567,7 @@ Screens.about = function () {
       const ls = window.linesSummary ? window.linesSummary().filter(l => l.ready) : [];
       const total = ls.reduce((a, l) => a + l.total, 0);
       const done = ls.reduce((a, l) => a + l.correct, 0);
-      return `Доступно ${ls.length} ${decl(ls.length, "линия", "линии", "линий")} — ${total} ${decl(total, "задание", "задания", "заданий")} с разбором, решено верно ${done}. Активная линия: №${window.META.taskNo}. Переключайте номера в разделе «Линии заданий».`;
+      return `Доступно ${ls.length} ${decl(ls.length, "тип", "типа", "типов")} заданий — ${total} ${decl(total, "задание", "задания", "заданий")} с разбором, решено верно ${done}. Активный тип/номер: №${window.META.taskNo}. Переключайте номера в разделе «Типы заданий».`;
     })()}</div>
 
     <div class="sect"><div class="t">Настройки</div></div>
@@ -81518,8 +81595,8 @@ function showOnboard() {
 </script>
 <script>
 /* ============================================================
-   Линии заданий: банк заданий, теория, прогресс и метрики
-   привязаны к выбранной линии (9–16).
+   Типы/номера заданий: банк, теория, прогресс и метрики
+   привязаны к выбранному типу (9–16).
    Подключается последним — после app.js и app_v6.js.
    ============================================================ */
 (function () {
@@ -81536,7 +81613,7 @@ function showOnboard() {
     16: { name: "Знаки препинания", topic: "Знаки препинания при однородных членах и в ССП", short: "Пунктуация" }
   };
 
-  /* линии, для которых импортирован банк заданий */
+  /* Типы/номера, для которых импортирован банк заданий */
   window.LINE_BANKS = {};
   if (window.TASKS_LINE_4 && window.TASKS_LINE_4.length) window.LINE_BANKS[4] = window.TASKS_LINE_4;
   if (window.TASKS_LINE_9 && window.TASKS_LINE_9.length) window.LINE_BANKS[9] = window.TASKS_LINE_9;
@@ -81547,12 +81624,12 @@ function showOnboard() {
   if (window.TASKS_LINE_14 && window.TASKS_LINE_14.length) window.LINE_BANKS[14] = window.TASKS_LINE_14;
   if (window.TASKS_LINE_15 && window.TASKS_LINE_15.length) window.LINE_BANKS[15] = window.TASKS_LINE_15;
   if (window.TASKS_LINE_16 && window.TASKS_LINE_16.length) window.LINE_BANKS[16] = window.TASKS_LINE_16;
-  /* Каждое задание знает свою линию, в том числе в смешанном варианте. */
+  /* У каждого задания сохранён номер типа, в том числе в смешанном варианте. */
   Object.keys(window.LINE_BANKS).forEach(line => {
     window.LINE_BANKS[line].forEach(task => { task.line = Number(line); });
   });
 
-  /* Теория хранится отдельно по каждой линии; глобальная THEORY остаётся активной для старых экранов. */
+  /* Теория хранится отдельно по каждому типу; глобальная THEORY остаётся активной для старых экранов. */
   window.LINE_THEORY = { 11: window.THEORY || [] };
   if (window.THEORY_LINE_4) window.LINE_THEORY[4] = window.THEORY_LINE_4;
   if (window.THEORY_LINE_9) window.LINE_THEORY[9] = window.THEORY_LINE_9;
@@ -81565,7 +81642,7 @@ function showOnboard() {
 
   const AVAILABLE = Object.keys(window.LINE_BANKS).map(Number).sort((a, b) => a - b);
 
-  /* ---------- список линий для экранов ---------- */
+  /* ---------- список типов заданий для экранов ---------- */
   window.LINES = [4, 9, 10, 11, 12, 13, 14, 15, 16].map(id => {
     const bank = window.LINE_BANKS[id];
     return {
@@ -81577,7 +81654,7 @@ function showOnboard() {
     };
   });
 
-  /* ---------- текущая линия ---------- */
+  /* ---------- выбранный тип задания ---------- */
   window.currentLine = function () {
     const fallback = window.LINE_BANKS[11] ? 11 : (AVAILABLE[0] || 11);
     const raw = (DB.data.settings && DB.data.settings.line) || fallback;
@@ -81585,14 +81662,14 @@ function showOnboard() {
     return window.LINE_BANKS[n] ? n : (AVAILABLE[0] || 11);
   };
 
-  /* подменяет глобальные TASKS/THEORY/META под линию — остальной код не трогаем */
+  /* подменяет глобальные TASKS/THEORY/META под выбранный тип — остальной код не трогаем */
   window.applyLine = function (silent) {
     const line = window.currentLine();
     const bank = window.LINE_BANKS[line] || [];
     const theory = window.LINE_THEORY[line] || [];
     const info = window.LINE_INFO[line] || {};
 
-    /* Вопросы импортированы вместе с банком: сохраняем точную формулировку каждой линии. */
+    /* Вопросы импортированы вместе с банком: сохраняем точную формулировку каждого типа. */
     bank.forEach(t => { t.line = line; });
     window.TASKS = bank.slice();
     window.THEORY = theory;
@@ -81602,7 +81679,7 @@ function showOnboard() {
       topic: info.topic || info.name || ("Задание №" + line),
       lineName: info.name || ""
     });
-    /* карточки правил собираются из теории линии */
+    /* карточки правил собираются из теории выбранного типа */
     window.FLASHCARDS = [];
     theory.forEach(t => (t.rows || []).forEach((r, i) => {
       window.FLASHCARDS.push({
@@ -81614,26 +81691,26 @@ function showOnboard() {
     return line;
   };
 
-  /* какие линии готовы — для бейджей в интерфейсе */
+  /* какие типы готовы — для бейджей в интерфейсе */
   window.readyLines = function () { return AVAILABLE.slice(); };
 
-  /* ---------- переключение линии из интерфейса ---------- */
+  /* ---------- переключение типа задания из интерфейса ---------- */
   window.switchLine = function (id) {
     const n = Number(id);
     if (!window.LINE_BANKS[n]) {
-      toast("Линия №" + n + " ещё в разработке");
+      toast("Тип/номер №" + n + " ещё в разработке");
       return;
     }
     if (n === window.currentLine()) {
-      toast("Линия №" + n + " уже открыта");
+      toast("Тип/номер №" + n + " уже открыт");
       goTab("home");
       return;
     }
     DB.data.settings.line = n;
     DB.save();
     window.applyLine();
-    /* активную тренировку сбрасываем: задания другой линии в ней невалидны */
-    try { if (typeof Session !== "undefined" && Session) { Session.ids = []; Session.idx = 0; Session.results = {}; window.Session = null; } } catch (e) {}
+    /* Активный смешанный вариант не зависит от выбранного типа — сохраняем его для продолжения. */
+    try { if (typeof persistActiveVariantSession === "function") persistActiveVariantSession(); } catch (e) {}
     App.state.screen = "home"; App.state.tab = "home"; App.state.params = {};
     render(true);
     window.scrollTo(0, 0);
@@ -81641,11 +81718,11 @@ function showOnboard() {
     toast("Открыто задание №" + n + " · " + window.META.topic);
   };
 
-  /* Запуск правила из вкладки теории переводит тренировку на выбранную линию,
+  /* Запуск правила из вкладки теории переводит тренировку на выбранный тип,
      не смешивая задания соседних номеров. */
   window.trainTheoryRule = function (line, skill) {
     const n = Number(line);
-    if (!window.LINE_BANKS[n]) { toast("Для этой линии пока нет заданий"); return; }
+    if (!window.LINE_BANKS[n]) { toast("Для этого типа заданий пока нет банка"); return; }
     DB.data.settings.line = n;
     DB.save();
     window.applyLine(true);
@@ -81660,7 +81737,7 @@ function showOnboard() {
       if (mode === "skill" && opts && opts.skill) {
         const pool = window.TASKS.filter(t => t.theory.indexOf(opts.skill) >= 0);
         if (!pool.length) {
-          toast("По этому правилу отдельных заданий нет — открываю всю линию");
+          toast("По этому правилу отдельных заданий нет — открываю весь тип/номер");
           return _startTrain("mix", {});
         }
       }
@@ -81668,7 +81745,7 @@ function showOnboard() {
     };
   }
 
-  /* ---------- метрики считаем по активной линии ---------- */
+  /* ---------- метрики считаем по активному типу ---------- */
   const _summary = DB.summary;
   DB.summary = function () {
     const total = window.TASKS.length;
@@ -81686,7 +81763,7 @@ function showOnboard() {
     };
   };
 
-  /* сводка по всем линиям — для экрана «О приложении» и переключателя */
+  /* сводка по всем типам — для экрана «О приложении» и переключателя */
   window.linesSummary = function () {
     return LINES.map(l => {
       let correct = 0;
@@ -81696,7 +81773,7 @@ function showOnboard() {
   };
 
   /* ---------- старт ----------
-     применяем линию только когда база уже загружена (экран ещё не нарисован,
+     применяем тип только когда база уже загружена (экран ещё не нарисован,
      поэтому просто откладываем до первого db-ready) */
   if (DB && DB.data) {
     window.applyLine();
@@ -81705,6 +81782,861 @@ function showOnboard() {
     window.addEventListener("load", function () { if (DB && DB.data) window.applyLine(); });
   }
 })();
+
+</script>
+<script>
+/* ============================================================
+   Общая аналитика, варианты, словарь и продолжение сессий
+   ============================================================ */
+
+function allBankTasks() {
+  const found = [];
+  const seen = new Set();
+  Object.keys(window.LINE_BANKS || {}).forEach(line => {
+    (window.LINE_BANKS[line] || []).forEach(task => {
+      const key = String(task.id);
+      if (seen.has(key)) return;
+      seen.add(key);
+      task.line = Number(task.line || line);
+      found.push(task);
+    });
+  });
+  return found;
+}
+
+function dictionaryRows() {
+  const rows = [];
+  allBankTasks().forEach(task => {
+    const line = taskLineNo(task);
+    const theory = (window.LINE_THEORY && window.LINE_THEORY[line]) || [];
+    const ruleIds = Array.from(new Set([].concat(task.theory || [], ...(task.expl || []).map(e => e.ruleKeys || []))));
+    const ruleNames = ruleIds.map(id => {
+      const rule = theory.find(item => item.id === id);
+      return rule ? rule.title : id;
+    });
+    const explanations = {};
+    (task.expl || []).forEach(item => { explanations[item.n] = item; });
+    (task.rows || []).forEach(row => {
+      const words = row.parts && row.parts.length
+        ? row.parts.map(part => part[0] + "·" + part[1])
+        : [row.label || ""];
+      const full = row.parts && row.parts.length
+        ? row.parts.map(part => part[0] + part[1]).join(" ")
+        : (row.label || "");
+      rows.push({
+        taskId: task.id,
+        line,
+        row: row.n,
+        level: task.level || 1,
+        words,
+        hint: (explanations[row.n] || {}).e || task.solutionIntro || "",
+        rules: ruleNames,
+        ruleIds,
+        search: `${full} ${ruleNames.join(" ")} ${line} ${task.id}`.toLowerCase()
+      });
+    });
+  });
+  return rows;
+}
+window.DICT = dictionaryRows();
+
+DB.deleteAnswer = function (id) {
+  const key = String(id);
+  delete this.data.answers[key];
+  this.data.mistakes = (this.data.mistakes || []).filter(item => String(item) !== key);
+  if (this.data.gaps) delete this.data.gaps[key];
+  this.save();
+};
+
+/* ---------- главная и подписи «тип/номер задания» ---------- */
+const _homeWithAllFeatures = Screens.home;
+Screens.home = function () {
+  let html = _homeWithAllFeatures();
+  html = html.replace(/<div class="logo-mark">Репет<span>\d+<\/span><\/div>/, '<div class="logo-mark">Репет<span>11</span></div>');
+  html = html.replace(/<div class="small muted mt-s">Задание №\d+ · [\s\S]*?<\/div>/, '<div class="small muted mt-s">ЕГЭ · русский язык</div>');
+  const errorBuilder = `<button class="card tap pad qs" onclick="startMistakeVariant()" style="text-align:left;width:100%;margin-top:10px">
+      <div class="icon-tile red">${I.target()}</div>
+      <div class="grow"><div class="bold" style="font-size:14.5px">Собрать вариант из ошибок</div><div class="tiny muted mt-s">Выберите типы, количество заданий и таймер</div></div>
+      ${I.chev()}
+    </button>`;
+  html = html.replace('<div class="sect"><div class="t">Задания по уровню</div>', `${errorBuilder}<div class="sect"><div class="t">Задания по уровню</div>`);
+  return html;
+};
+
+/* ---------- конструктор обычного варианта и варианта из ошибок ---------- */
+function variantPoolForLine(line, source) {
+  const bank = window.LINE_BANKS[Number(line)] || [];
+  return source === "mistakes" ? bank.filter(task => DB.isMistake(task.id)) : bank.slice();
+}
+function defaultVariantCounts(source) {
+  const counts = {};
+  const lines = window.readyLines();
+  lines.forEach(line => { counts[line] = 0; });
+  const activeLine = Number(window.currentLine() || lines[0] || 0);
+  if (source === "mistakes") {
+    if (variantPoolForLine(activeLine, source).length) counts[activeLine] = 1;
+    else {
+      const firstWithMistakes = lines.find(line => variantPoolForLine(line, source).length);
+      if (firstWithMistakes) counts[firstWithMistakes] = 1;
+    }
+  } else if (activeLine && (window.LINE_BANKS[activeLine] || []).length) {
+    counts[activeLine] = 1;
+  }
+  return counts;
+}
+function variantMinutes(total) { return Math.max(5, Math.ceil(total * 25 / 14)); }
+function variantBuilderTotal(counts) {
+  return Object.keys(counts || {}).reduce((sum, line) => sum + (Number(counts[line]) || 0), 0);
+}
+function normalizedVariantCounts(source, supplied) {
+  const counts = supplied && typeof supplied === "object" ? Object.assign({}, supplied) : defaultVariantCounts(source);
+  window.readyLines().forEach(line => { counts[line] = Math.max(0, Number(counts[line]) || 0); });
+  return counts;
+}
+function startVariant(source) {
+  source = source === "mistakes" ? "mistakes" : "all";
+  go("variant-builder", {
+    source,
+    counts: defaultVariantCounts(source),
+    timerEnabled: false,
+    timerMinutes: 0
+  });
+}
+function startMistakeVariant() { startVariant("mistakes"); }
+function setVariantSource(source) {
+  source = source === "mistakes" ? "mistakes" : "all";
+  const params = Object.assign({}, App.state.params || {});
+  params.source = source;
+  params.counts = defaultVariantCounts(source);
+  App.state.params = params;
+  render(true);
+}
+function changeVariantCount(line, delta) {
+  const params = Object.assign({}, App.state.params || {});
+  const source = params.source === "mistakes" ? "mistakes" : "all";
+  const counts = normalizedVariantCounts(source, params.counts);
+  const total = variantBuilderTotal(counts);
+  const poolSize = variantPoolForLine(line, source).length;
+  const next = Math.max(0, Math.min(poolSize, 14, (Number(counts[line]) || 0) + Number(delta || 0)));
+  if (delta > 0 && total >= 14) { toast("В одном варианте можно выбрать не больше 14 заданий"); return; }
+  counts[line] = next;
+  params.counts = counts;
+  App.state.params = params;
+  render(true);
+}
+function setVariantTimerEnabled(enabled) {
+  const params = Object.assign({}, App.state.params || {});
+  params.timerEnabled = !!enabled;
+  if (params.timerEnabled && !(Number(params.timerMinutes) > 0)) {
+    params.timerMinutes = variantMinutes(variantBuilderTotal(params.counts || {}));
+  }
+  App.state.params = params;
+  render(true);
+}
+function adjustVariantMinutes(delta) {
+  const params = Object.assign({}, App.state.params || {});
+  params.timerMinutes = Math.max(1, Math.min(180, (Number(params.timerMinutes) || 5) + Number(delta || 0)));
+  App.state.params = params;
+  render(true);
+}
+Screens["variant-builder"] = function () {
+  const p = App.state.params || {};
+  const source = p.source === "mistakes" ? "mistakes" : "all";
+  const counts = normalizedVariantCounts(source, p.counts);
+  const total = variantBuilderTotal(counts);
+  const timerEnabled = !!p.timerEnabled;
+  const minutes = Math.max(1, Number(p.timerMinutes) || variantMinutes(total));
+  const selectedLines = window.readyLines().filter(line => Number(counts[line]) > 0).length;
+  const errorsAvailable = allMistakeTasks().length;
+  const canStart = total > 0;
+  return `
+  <header class="topbar">
+    <button class="tb-btn" onclick="back()">${I.back()}</button>
+    <div class="grow"><div class="tb-title">Составить вариант</div><div class="tb-sub">Выберите типы и количество заданий</div></div>
+  </header>
+  <div class="content no-nav">
+    <div class="card pad">
+      <div class="bold">Свой вариант</div>
+      <div class="small muted mt-s">Выберите задания по одному или нескольким номерам. В одном варианте можно до 14 заданий.</div>
+    </div>
+    <div class="hscroll mt" aria-label="Источник заданий">
+      <button class="chip ${source === "all" ? "on" : ""}" onclick="setVariantSource('all')">Все задания</button>
+      <button class="chip ${source === "mistakes" ? "on" : ""}" onclick="setVariantSource('mistakes')">Только с ошибками · ${errorsAvailable}</button>
+    </div>
+    <div class="sect"><div class="t">Типы и количество</div><div class="tiny muted">до 14 заданий</div></div>
+    <div class="list variant-lines">
+      ${window.readyLines().map(line => {
+        const info = window.LINE_INFO[line] || {};
+        const count = Number(counts[line]) || 0;
+        const bank = variantPoolForLine(line, source);
+        const totalBank = (window.LINE_BANKS[line] || []).length;
+        const bankText = source === "mistakes"
+          ? `${bank.length} с ошибками · из ${totalBank}`
+          : `${bank.length} заданий в банке`;
+        return `<div class="variant-line ${count ? "selected" : ""}">
+          <div class="variant-line-info">
+            <div class="variant-line-number">№${line}</div>
+            <div class="grow"><div class="lr-t">${esc(info.name || ("Задание №" + line))}</div><div class="lr-s">${bankText}</div></div>
+          </div>
+          <div class="variant-counter">
+            <button class="variant-step" onclick="changeVariantCount(${line},-1)" aria-label="Уменьшить количество заданий типа №${line}" ${count <= 0 ? "disabled" : ""}>−</button>
+            <span class="variant-count" aria-live="polite">${count}</span>
+            <button class="variant-step" onclick="changeVariantCount(${line},1)" aria-label="Увеличить количество заданий типа №${line}" ${count >= bank.length || total >= 14 ? "disabled" : ""}>+</button>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+    ${source === "mistakes" && !errorsAvailable ? `<div class="card pad small muted mt">Пока нет заданий с ошибками. Ошибочные ответы появятся здесь после проверки.</div>` : ""}
+    <div class="card pad variant-timer mt">
+      <label class="row" style="justify-content:space-between;cursor:pointer">
+        <span><span class="bold">Таймер</span><span class="tiny muted" style="display:block;margin-top:3px">По умолчанию выключен</span></span>
+        <input type="checkbox" aria-label="Включить таймер" ${timerEnabled ? "checked" : ""} onchange="setVariantTimerEnabled(this.checked)">
+      </label>
+      ${timerEnabled ? `<div class="row variant-duration mt">
+        <span class="small muted grow">Длительность</span>
+        <button class="variant-step" onclick="adjustVariantMinutes(-1)" aria-label="Уменьшить время" ${minutes <= 1 ? "disabled" : ""}>−</button>
+        <span class="variant-count" aria-live="polite">${minutes} мин</span>
+        <button class="variant-step" onclick="adjustVariantMinutes(1)" aria-label="Увеличить время" ${minutes >= 180 ? "disabled" : ""}>+</button>
+      </div>` : ""}
+    </div>
+    <div class="variant-summary mt">
+      <div><div class="vs-t">Вариант</div><div class="vs-s">${total} ${decl(total, "задание", "задания", "заданий")} · ${timerEnabled ? `таймер ${minutes} мин` : "без времени"}</div></div>
+      <div class="pill indigo">${selectedLines} ${decl(selectedLines, "тип", "типа", "типов")}</div>
+    </div>
+    ${total === 0 ? `<div class="tiny muted mt-s">Выберите от 1 до 14 заданий. Для варианта из ошибок сначала добавьте задания с неправильными ответами.</div>` : ""}
+    <button class="btn block mt-l" onclick="buildVariant()" ${canStart ? "" : "disabled"}>${I.play()} Начать вариант · ${total}</button>
+  </div>`;
+};
+function buildVariant() {
+  const params = App.state.params || {};
+  const source = params.source === "mistakes" ? "mistakes" : "all";
+  const counts = normalizedVariantCounts(source, params.counts);
+  const requestedTotal = variantBuilderTotal(counts);
+  if (requestedTotal > 14) { toast("В одном варианте можно выбрать не больше 14 заданий"); return; }
+  if (!requestedTotal) { toast("Выберите хотя бы одно задание"); return; }
+  if (DB.data.activeSession) {
+    if (!confirm("Начать новый вариант? Сохранённый незавершённый вариант будет заменён.")) return;
+  }
+  const chosen = [];
+  const lines = [];
+  const taskMap = {};
+  window.readyLines().forEach(line => {
+    const wanted = Math.max(0, Number(counts[line]) || 0);
+    if (!wanted) return;
+    const pool = variantPoolForLine(line, source);
+    const items = shuffle(pool).slice(0, Math.min(wanted, pool.length));
+    if (items.length) {
+      chosen.push.apply(chosen, items);
+      lines.push(Number(line));
+      items.forEach(task => { taskMap[String(task.id)] = task; });
+    }
+  });
+  if (!chosen.length) { toast(source === "mistakes" ? "Ошибок не найдено в выбранных типах" : "Выберите хотя бы одно задание"); return; }
+  const tasks = shuffle(chosen);
+  const ids = tasks.map(task => task.id);
+  const timerEnabled = !!params.timerEnabled;
+  const timeLimit = timerEnabled ? Math.max(1, Math.min(180, Number(params.timerMinutes) || variantMinutes(ids.length))) * 60 : 0;
+  Session = {
+    sessionId: `variant-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    ids: ids.slice(), order: ids.slice(), taskMap,
+    idx: 0, mode: "variant", source, exam: timeLimit > 0, variant: true,
+    variantLines: lines, startedAt: Date.now(), timeLimit,
+    results: {}, visited: {}, drafts: {}
+  };
+  persistActiveVariantSession();
+  go("solve", { state: "input", input: "" });
+}
+
+/* ---------- сохранение активного варианта без сброса между вкладками ---------- */
+function persistActiveVariantSession() {
+  if (!Session || Session.mode !== "variant" || Session.finished || !DB.data) return;
+  const session = {
+    sessionId: Session.sessionId || `variant-${Session.startedAt || Date.now()}`,
+    mode: "variant",
+    source: Session.source || "all",
+    ids: (Session.ids || []).slice(),
+    order: (Session.order || Session.ids || []).slice(),
+    idx: Number(Session.idx) || 0,
+    variantLines: (Session.variantLines || []).slice(),
+    startedAt: Number(Session.startedAt) || Date.now(),
+    timeLimit: Number(Session.timeLimit) || 0,
+    exam: !!Session.exam,
+    results: Object.assign({}, Session.results || {}),
+    visited: Object.assign({}, Session.visited || {}),
+    drafts: Object.assign({}, Session.drafts || {})
+  };
+  DB.data.activeSession = session;
+  DB.save();
+}
+function restoreActiveVariantSession() {
+  const saved = DB.data && DB.data.activeSession;
+  if (!saved || saved.mode !== "variant") return false;
+  const all = allBankTasks();
+  const taskMap = {};
+  all.forEach(task => { taskMap[String(task.id)] = task; });
+  const ids = (saved.ids || []).filter(id => taskMap[String(id)]);
+  if (!ids.length) {
+    delete DB.data.activeSession;
+    DB.save();
+    return false;
+  }
+  Session = Object.assign({}, saved, {
+    ids,
+    order: (saved.order || ids).filter(id => taskMap[String(id)]),
+    taskMap,
+    idx: Math.max(0, Math.min(ids.length - 1, Number(saved.idx) || 0)),
+    results: Object.assign({}, saved.results || {}),
+    visited: Object.assign({}, saved.visited || {}),
+    drafts: Object.assign({}, saved.drafts || {}),
+    mode: "variant",
+    variant: true,
+    finished: false
+  });
+  return true;
+}
+function hasUnfinishedVariant() {
+  return !!(DB.data && DB.data.activeSession && DB.data.activeSession.mode === "variant");
+}
+function resumeVariant() {
+  if (!Session || Session.mode !== "variant" || Session.finished) restoreActiveVariantSession();
+  if (!Session || Session.mode !== "variant" || Session.finished) {
+    toast("Незавершённый вариант не найден");
+    return;
+  }
+  const currentId = Session.ids[Session.idx];
+  if ((Session.order || Session.ids).every(id => typeof Session.results[String(id)] === "boolean" || typeof Session.results[id] === "boolean")) {
+    finishSession();
+    return;
+  }
+  const result = Session.results[String(currentId)] !== undefined ? Session.results[String(currentId)] : Session.results[currentId];
+  if (typeof result === "boolean") {
+    const answer = DB.ans(currentId);
+    App.state.params = { state: result ? "correct" : "wrong", user: answer ? answer.user : "", input: "" };
+  } else {
+    const draft = (Session.drafts || {})[String(currentId)] || {};
+    App.state.params = Object.assign({ state: "input", input: "" }, draft);
+  }
+  App.state.history = [];
+  App.state.screen = "solve";
+  App.state.tab = App.state.tab || "home";
+  render();
+  window.scrollTo(0, 0);
+}
+function resumeSession() { resumeVariant(); }
+
+function persistCurrentVariantDraft() {
+  if (!Session || Session.mode !== "variant" || Session.finished || App.state.screen !== "solve") return;
+  const currentId = Session.ids[Session.idx];
+  if ((App.state.params || {}).state === "input") {
+    Session.drafts = Session.drafts || {};
+    Session.drafts[String(currentId)] = { state: "input", input: String((App.state.params || {}).input || "") };
+  }
+  persistActiveVariantSession();
+}
+const _previewInputForVariantDraft = previewInput;
+previewInput = function (value) {
+  _previewInputForVariantDraft(value);
+  persistCurrentVariantDraft();
+};
+const _setGapLetterForVariantDraft = setGapLetter;
+setGapLetter = function (task, rowIndex, gapIndex, letter) {
+  _setGapLetterForVariantDraft(task, rowIndex, gapIndex, letter);
+  persistCurrentVariantDraft();
+};
+
+const _goTabForVariantPersistence = goTab;
+goTab = function (tab) {
+  if (Session && Session.mode === "variant" && !Session.finished) {
+    if (App.state.screen === "solve") {
+      const currentId = Session.ids[Session.idx];
+      if ((App.state.params || {}).state === "input") {
+        Session.drafts = Session.drafts || {};
+        Session.drafts[String(currentId)] = {
+          state: "input",
+          input: String((App.state.params || {}).input || "")
+        };
+      }
+    }
+    if (Session.autoFinishTimer) { clearTimeout(Session.autoFinishTimer); Session.autoFinishTimer = null; }
+    persistActiveVariantSession();
+  }
+  return _goTabForVariantPersistence(tab);
+};
+
+const _navWithResumeVariant = navHTML;
+navHTML = function () {
+  let html = _navWithResumeVariant();
+  const showResume = App.state.screen !== "solve" && hasUnfinishedVariant();
+  if (document.body && document.body.classList) document.body.classList.toggle("has-active-session", showResume);
+  if (showResume) {
+    const active = DB.data.activeSession;
+    const total = (active.order || active.ids || []).length;
+    const complete = Object.keys(active.results || {}).filter(id => typeof active.results[id] === "boolean").length;
+    const resume = `<button class="nav-resume" onclick="resumeSession()" aria-label="Продолжить активный вариант">
+      <span class="nav-resume-icon">${I.play()}</span><span><b>Продолжить вариант</b><small>${complete} из ${total} заданий · ${active.timeLimit ? "с таймером" : "без таймера"}</small></span>${I.chev()}
+    </button>`;
+    html = html.replace('<nav class="nav">', `<nav class="nav">${resume}`);
+  }
+  return html;
+};
+
+const _submitWithVariantPersistence = submitAnswer;
+submitAnswer = function () {
+  const active = Session;
+  _submitWithVariantPersistence();
+  if (!active || Session !== active || active.mode !== "variant" || active.finished) return;
+  const id = active.ids[active.idx];
+  if (typeof active.results[String(id)] !== "boolean" && typeof active.results[id] !== "boolean") return;
+  persistActiveVariantSession();
+  const complete = (active.order || active.ids).every(taskId =>
+    typeof active.results[String(taskId)] === "boolean" || typeof active.results[taskId] === "boolean");
+  if (complete) {
+    if (active.autoFinishTimer) clearTimeout(active.autoFinishTimer);
+    active.autoFinishTimer = setTimeout(() => {
+      if (Session === active && !active.finished && App.state.screen === "solve") {
+        toast("Все задания пройдены — вариант завершён", 1400);
+        finishSession();
+      }
+    }, 1100);
+  }
+};
+const _nextTaskWithPersistence = nextTask;
+nextTask = function () {
+  const active = Session;
+  _nextTaskWithPersistence();
+  if (Session === active && active && active.mode === "variant" && !active.finished) persistActiveVariantSession();
+};
+
+/* ---------- история сессии: снимок ответов не меняется от повторных попыток ---------- */
+finishSession = function () {
+  if (!Session || Session.finished) return;
+  if (Session.autoFinishTimer) { clearTimeout(Session.autoFinishTimer); Session.autoFinishTimer = null; }
+  const ids = (Session.order || Session.ids || []).slice();
+  const resultMap = Session.results || {};
+  const tasks = ids.map(id => {
+    const task = findTaskById(id);
+    const result = resultMap[String(id)] !== undefined ? resultMap[String(id)] : resultMap[id];
+    return {
+      id,
+      line: task ? taskLineNo(task) : Number(Session.taskLines && Session.taskLines[String(id)]) || 0,
+      correct: typeof result === "boolean" ? result : null
+    };
+  });
+  const correct = tasks.filter(task => task.correct === true).length;
+  const allLines = Array.from(new Set(tasks.map(task => task.line).filter(Boolean)));
+  const record = {
+    sid: Session.sessionId || `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    ts: Date.now(),
+    correct,
+    total: ids.length,
+    mode: Session.mode || "mix",
+    source: Session.source || "all",
+    lines: (Session.variantLines && Session.variantLines.length ? Session.variantLines : allLines).slice(),
+    tasks,
+    timeLimit: Number(Session.timeLimit) || 0
+  };
+  Session.finished = true;
+  Session.sessionRecord = record;
+  DB.data.sessions = DB.data.sessions || [];
+  DB.data.sessions.push(record);
+  if (DB.data.sessions.length > 300) DB.data.sessions.splice(0, DB.data.sessions.length - 300);
+  if (Session.mode === "variant" && DB.data.activeSession && DB.data.activeSession.sessionId === Session.sessionId) {
+    delete DB.data.activeSession;
+  }
+  DB.save();
+  if (typeof checkAchs === "function") checkAchs(true);
+  go("result", { correct, total: ids.length, mode: Session.mode || "mix", sessionId: record.sid });
+};
+
+openTask = function (id) {
+  const task = allBankTasks().find(item => String(item.id) === String(id));
+  if (!task) { toast("Задание не найдено"); return; }
+  const key = String(task.id);
+  Session = {
+    sessionId: `single-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    ids: [task.id], idx: 0, mode: "single", exam: false,
+    startedAt: Date.now(), timeLimit: 0, results: {}, order: [task.id],
+    taskMap: { [key]: task }, taskLines: { [key]: taskLineNo(task) }
+  };
+  go("solve", { state: "input", input: "" });
+};
+function openHistoryTask(id, event) {
+  if (event && event.stopPropagation) event.stopPropagation();
+  DB.data.gaps = DB.data.gaps || {};
+  delete DB.data.gaps[String(id)];
+  DB.save();
+  openTask(id);
+}
+function deleteTaskResult(id, event) {
+  if (event && event.stopPropagation) event.stopPropagation();
+  const task = allBankTasks().find(item => String(item.id) === String(id));
+  if (!DB.ans(id)) { toast("Сохранённого результата нет"); return; }
+  if (!confirm(`Удалить сохранённый результат задания №${task ? taskLineNo(task) : ""} · #${id}? Его можно будет решить заново.`)) return;
+  DB.deleteAnswer(id);
+  toast("Результат удалён — задание можно пройти заново");
+  render(true);
+}
+function exitSession() {
+  if (Session && Session.mode === "variant") {
+    persistActiveVariantSession();
+    const target = App.state.tab && Screens[App.state.tab] ? App.state.tab : "home";
+    goTab(target);
+    return;
+  }
+  if (Session && Object.keys(Session.results || {}).length) { finishSession(); return; }
+  if (back()) return;
+  goTab("tasks");
+}
+
+const _taskCardWithReset = taskCardHTML;
+taskCardHTML = function (task) {
+  const answer = DB.ans(task.id);
+  const html = _taskCardWithReset(task);
+  if (!answer) return html;
+  return html.replace(
+    `<button class="heart ${DB.fav(task.id) ? "on" : ""}" onclick="toggleFav(${task.id}, this)">${I.heart(DB.fav(task.id))}</button>`,
+    `<button class="heart ${DB.fav(task.id) ? "on" : ""}" onclick="toggleFav(${task.id}, this)" aria-label="${DB.fav(task.id) ? "Убрать из избранного" : "Добавить в избранное"}">${I.heart(DB.fav(task.id))}</button>
+     <button class="clear-answer" onclick="deleteTaskResult(${task.id},event)" aria-label="Удалить результат задания #${task.id}" title="Удалить результат">${I.trash()}</button>`
+  );
+};
+
+/* ---------- аналитика по выбранным типам/номерам ---------- */
+function selectedStatsLines() {
+  const ready = window.readyLines();
+  const saved = DB.data.settings.statsLines;
+  if (!Array.isArray(saved) || !saved.length) return ready;
+  return ready.filter(line => saved.indexOf(Number(line)) >= 0);
+}
+function setStatsLines(mode, line) {
+  const ready = window.readyLines();
+  let selected = selectedStatsLines().slice();
+  if (mode === "all") selected = ready.slice();
+  else if (mode === "toggle") {
+    const n = Number(line);
+    selected = selected.indexOf(n) >= 0 ? selected.filter(item => item !== n) : selected.concat(n);
+    if (!selected.length) { toast("Оставьте выбранным хотя бы один тип задания"); return; }
+  }
+  DB.data.settings.statsLines = selected;
+  DB.save();
+  App.state.statsOpenSession = null;
+  render(true);
+}
+function statsForLines(selected) {
+  const allowed = new Set(selected.map(Number));
+  const tasks = allBankTasks().filter(task => allowed.has(taskLineNo(task)));
+  const result = { tasks, correct: 0, wrong: 0, answered: 0, attempts: 0, skills: {} };
+  tasks.forEach(task => {
+    const answer = DB.ans(task.id);
+    if (answer) {
+      result.answered++;
+      if (answer.correct) result.correct++;
+      else result.wrong++;
+      result.attempts += Number(answer.tries) || 1;
+    }
+    const line = taskLineNo(task);
+    const theory = (window.LINE_THEORY && window.LINE_THEORY[line]) || [];
+    (task.theory || []).forEach(skillId => {
+      const rule = theory.find(item => item.id === skillId);
+      const skill = result.skills[skillId] || (result.skills[skillId] = { id: skillId, title: rule ? rule.title : skillId, ok: 0, bad: 0, total: 0 });
+      skill.total++;
+      if (answer) {
+        if (answer.correct) skill.ok++;
+        else skill.bad++;
+      }
+    });
+  });
+  result.total = tasks.length;
+  result.unseen = Math.max(0, result.total - result.answered);
+  result.skills = Object.keys(result.skills).map(id => {
+    const skill = result.skills[id];
+    skill.seen = skill.ok + skill.bad;
+    skill.pct = skill.seen ? Math.round(skill.ok / skill.seen * 100) : -1;
+    skill.state = skill.seen && skill.pct >= 75 ? "Знаю" : skill.seen && skill.pct < 60 ? "Подтянуть" : "В работе";
+    return skill;
+  }).sort((a, b) => (a.pct < 0 ? 101 : a.pct) - (b.pct < 0 ? 101 : b.pct));
+  return result;
+}
+function statsSessionForLines(session, selected, allSelected) {
+  if (Array.isArray(session.tasks)) {
+    const allowed = new Set(selected.map(Number));
+    const tasks = session.tasks.filter(task => allowed.has(Number(task.line)));
+    if (!tasks.length) return null;
+    return {
+      total: tasks.length,
+      correct: tasks.filter(task => task.correct === true).length,
+      answered: tasks.filter(task => typeof task.correct === "boolean").length,
+      tasks
+    };
+  }
+  if (allSelected) return { total: Number(session.total) || 0, correct: Number(session.correct) || 0, answered: Number(session.total) || 0, tasks: null };
+  return null;
+}
+function toggleSessionDetails(sid) {
+  App.state.statsOpenSession = App.state.statsOpenSession === sid ? null : sid;
+  render(true);
+}
+function sessionModeLabel(mode) {
+  return ({ variant: "Вариант", exam: "Мини-экзамен", mistakes: "Работа над ошибками", single: "Самостоятельно", mix: "Тренировка", level: "По уровню", weak: "Слабая тема", skill: "По правилу", shuffle: "Перемешано", filtered: "Подборка" })[mode] || "Тренировка";
+}
+function sessionTaskRowsHTML(tasks) {
+  const completed = (tasks || []).filter(task => typeof task.correct === "boolean");
+  if (!completed.length) return `<div class="small muted">В этой сессии ещё нет завершённых заданий.</div>`;
+  return `<div class="session-task-list">${completed.map(task => {
+    const correct = task.correct === true;
+    return `<div class="session-task-row">
+      <button class="session-task-open" onclick="openHistoryTask(${Number(task.id)},event)" title="Открыть задание без ответа">
+        <span class="badge-num">№${Number(task.line) || "?"}</span><span class="grow">Задание #${esc(task.id)}</span><span class="pill ${correct ? "green" : "red"}">${correct ? "Верно" : "Ошибка"}</span>
+      </button>
+      ${DB.ans(task.id) ? `<button class="clear-answer" onclick="deleteTaskResult(${Number(task.id)},event)" aria-label="Удалить результат задания #${esc(task.id)}" title="Удалить сохранённый результат">${I.trash()}</button>` : `<span class="tiny muted">нет результата</span>`}
+    </div>`;
+  }).join("")}</div>`;
+}
+Screens.stats = function () {
+  const selected = selectedStatsLines();
+  const ready = window.readyLines();
+  const allSelected = selected.length === ready.length;
+  const data = statsForLines(selected);
+  const perLine = selected.map(line => {
+    const tasks = data.tasks.filter(task => taskLineNo(task) === Number(line));
+    const correct = tasks.filter(task => { const answer = DB.ans(task.id); return answer && answer.correct; }).length;
+    const wrong = tasks.filter(task => { const answer = DB.ans(task.id); return answer && !answer.correct; }).length;
+    const info = window.LINE_INFO[line] || {};
+    return { line, title: info.name || `Задание №${line}`, total: tasks.length, correct, wrong, unseen: tasks.length - correct - wrong, pct: tasks.length ? Math.round(correct / tasks.length * 100) : 0 };
+  });
+  const knownSkills = data.skills.filter(skill => skill.state === "Знаю");
+  const reviewSkills = data.skills.filter(skill => skill.state === "Подтянуть");
+  const workingSkills = data.skills.filter(skill => skill.state === "В работе");
+  const sessions = (DB.data.sessions || []).slice(-12).reverse().map((session, reverseIndex) => {
+    const absoluteIndex = DB.data.sessions.length - 1 - reverseIndex;
+    const view = statsSessionForLines(session, selected, allSelected);
+    if (!view) return null;
+    return { session, view, sid: session.sid || `old-session-${absoluteIndex}` };
+  }).filter(Boolean);
+  const sessionList = sessions.length ? `<div class="list">${sessions.map(({ session, view, sid }) => {
+    const pct = view.total ? Math.round(view.correct / view.total * 100) : 0;
+    const opened = App.state.statsOpenSession === sid;
+    const date = new Date(session.ts || Date.now());
+    const lineLabel = (view.tasks || []).length ? Array.from(new Set(view.tasks.map(task => Number(task.line)).filter(Boolean))).map(line => `№${line}`).join(", ") : "старые данные";
+    return `<div class="card session-history-card">
+      <button class="session-history-head" onclick="toggleSessionDetails('${esc(sid)}')" aria-expanded="${opened}">
+        <span class="icon-tile ${pct >= 70 ? "green" : pct >= 40 ? "amber" : "red"}">${I.stats()}</span>
+        <span class="grow"><span class="lr-t">${esc(sessionModeLabel(session.mode))} · ${view.correct} / ${view.total} верно</span><span class="lr-s">${date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} · ${esc(lineLabel)}${view.answered < view.total ? ` · отвечено ${view.answered}` : ""}</span></span>
+        <span class="pill ${pct >= 70 ? "green" : pct >= 40 ? "amber" : "red"}">${pct}%</span>
+      </button>
+      ${opened ? `<div class="session-history-details">${view.tasks ? sessionTaskRowsHTML(view.tasks) : `<div class="small muted">Список заданий для этой старой тренировки не сохранялся. Новые сессии будут содержать тип/номер каждого задания.</div>`}</div>` : ""}
+    </div>`;
+  }).join("")}</div>` : `<div class="empty"><div class="ic">${I.stats()}</div><div class="h">Пока нет тренировок</div><div class="p">Завершите вариант или тренировку — здесь появится история по выбранным типам.</div><button class="btn sm mt" onclick="startVariant()">Составить вариант</button></div>`;
+  const mistakeCount = allMistakeTasks().filter(task => selected.indexOf(taskLineNo(task)) >= 0).length;
+  const skillRows = (items, emptyText) => items.length ? `<div class="list">${items.map(skill => {
+    const color = skill.pct >= 75 ? "var(--green)" : skill.pct < 60 ? "var(--red)" : "var(--amber)";
+    return `<div class="list-row stats-skill-row"><div class="grow"><div class="row" style="justify-content:space-between"><div class="lr-t">${esc(skill.title)}</div><span class="pill ${skill.state === "Знаю" ? "green" : skill.state === "Подтянуть" ? "red" : "amber"}">${skill.pct}% · ${skill.state}</span></div><div class="bar mt-s" style="height:5px"><i style="width:${Math.max(4, skill.pct)}%;background:${color}"></i></div><div class="lr-s">${skill.ok} верно · ${skill.bad} с ошибкой · ${skill.total} заданий с правилом</div></div></div>`;
+  }).join("")}</div>` : `<div class="card pad small muted">${emptyText}</div>`;
+  return `
+  <header class="topbar"><div class="grow"><div class="tb-title">Аналитика</div><div class="tb-sub">${allSelected ? "Все доступные типы/номера" : `Выбрано типов: ${selected.length}`}</div></div></header>
+  <div class="content">
+    <div class="card pad stats-filter">
+      <div class="bold">Типы и номера заданий</div><div class="tiny muted mt-s">Выберите один или несколько; по умолчанию показаны все.</div>
+      <div class="hscroll mt">
+        <button class="chip ${allSelected ? "on" : ""}" onclick="setStatsLines('all')">Все типы</button>
+        ${ready.map(line => `<button class="chip ${selected.indexOf(line) >= 0 ? "on" : ""}" onclick="setStatsLines('toggle',${line})">№${line}</button>`).join("")}
+      </div>
+    </div>
+
+    <div class="hero mt">
+      <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>${data.correct} заданий уже получается</h3><p>${data.wrong} нужно повторить · ${data.unseen} ещё не решено</p></div><div class="pill" style="background:rgba(255,255,255,.18);color:#fff">${I.fire()} ${DB.streakCount()}</div></div>
+      <div class="bar mt" style="margin-top:14px"><i style="width:${data.total ? Math.round(data.correct / data.total * 100) : 0}%"></i></div>
+      <div class="tiny" style="margin-top:7px;opacity:.9">${data.correct} из ${data.total} заданий решено верно · ${data.attempts} попыток</div>
+    </div>
+
+    <div class="stat-grid mt">
+      <div class="stat"><div class="v" style="color:var(--green)">${data.correct}</div><div class="l">Знаю · верно</div></div>
+      <div class="stat"><div class="v" style="color:var(--red)">${data.wrong}</div><div class="l">Подтянуть</div></div>
+      <div class="stat"><div class="v">${data.unseen}</div><div class="l">Не решено</div></div>
+      <div class="stat"><div class="v">${data.attempts}</div><div class="l">Всего попыток</div></div>
+    </div>
+
+    <div class="sect"><div class="t">По типу/номеру</div></div>
+    <div class="list stats-line-list">${perLine.map(line => `<div class="list-row"><div class="line-row-number">№${line.line}</div><div class="grow"><div class="row" style="justify-content:space-between"><div class="lr-t">${esc(line.title)}</div><div class="tiny bold" style="color:${line.pct >= 70 ? "var(--green)" : line.pct >= 40 ? "var(--amber)" : "var(--red)"}">${line.pct}%</div></div><div class="lr-s">${line.correct} знаю · ${line.wrong} подтянуть · ${line.unseen} не решено</div><div class="bar mt-s" style="height:5px"><i style="width:${line.pct}%;background:${line.pct >= 70 ? "var(--green)" : line.pct >= 40 ? "var(--amber)" : "var(--red)"}"></i></div></div></div>`).join("")}</div>
+
+    <div class="sect"><div class="t">Уже знаю</div><div class="tiny muted">${knownSkills.length} тем</div></div>
+    ${skillRows(knownSkills, "Пока нет тем с устойчиво верными ответами — решайте задания и возвращайтесь к этой сводке.")}
+
+    <div class="sect"><div class="t">Нужно подтянуть</div><button class="a" onclick="${mistakeCount ? "startMistakeVariant()" : "startTrain('weak')"}">${mistakeCount ? "вариант из ошибок →" : "тренировать →"}</button></div>
+    ${skillRows(reviewSkills, "Ошибок по выбранным типам пока нет. Для тренировки можно открыть слабые темы или решить новые задания.")}
+
+    ${workingSkills.length ? `<div class="sect"><div class="t">В работе</div><div class="tiny muted">${workingSkills.length} тем</div></div>${skillRows(workingSkills, "")}` : ""}
+
+    <div class="sect"><div class="t">Последние тренировки</div><div class="tiny muted">${sessions.length}</div></div>
+    ${sessionList}
+
+    ${!allSelected && (DB.data.sessions || []).some(session => !Array.isArray(session.tasks)) ? `<div class="tiny muted mt">Старые сессии без списка заданий видны только при выборе всех типов. Новые варианты сохраняют подробный список.</div>` : ""}
+    <div class="sect"><div class="t">Активность</div><div class="tiny muted">7 дней</div></div>
+    <div class="card pad">${weekDots()}</div>
+  </div>
+  ${navHTML()}`;
+};
+
+/* ---------- словарь по типам, правилам и категориям ---------- */
+function setDictFilter(key, value) {
+  App.state.params = Object.assign({}, App.state.params || {}, { [key]: value, q: key === "q" ? value : (App.state.params || {}).q || "" });
+  render(true);
+}
+Screens.dict = function () {
+  const p = App.state.params || {};
+  const q = String(p.q || "").toLowerCase().trim();
+  const line = Number(p.dictLine) || 0;
+  const rule = String(p.dictRule || "");
+  const group = p.dictGroup || "all";
+  const rules = [];
+  const ruleSeen = new Set();
+  window.readyLines().forEach(n => ((window.LINE_THEORY || {})[n] || []).forEach(item => {
+    if (!ruleSeen.has(item.id)) { ruleSeen.add(item.id); rules.push({ id: item.id, title: item.title, line: n }); }
+  }));
+  let list = (window.DICT || []).slice();
+  if (line) list = list.filter(item => item.line === line);
+  if (rule) list = list.filter(item => item.ruleIds.indexOf(rule) >= 0);
+  if (group === "hard") list = list.filter(item => Number(item.level) >= 3);
+  if (group === "mistakes") list = list.filter(item => {
+    const answer = DB.ans(item.taskId);
+    return DB.isMistake(item.taskId) || (answer && Number(answer.tries) > 1);
+  });
+  if (q) list = list.filter(item => item.search.indexOf(q) >= 0);
+  const total = (window.DICT || []).length;
+  const visible = list.slice(0, 100);
+  return `
+  <header class="topbar">
+    <button class="tb-btn" onclick="goTab('profile')">${I.back()}</button>
+    <div class="grow"><div class="tb-title">Словарь</div><div class="tb-sub">${total} строк из заданий всех типов</div></div>
+  </header>
+  <div class="content">
+    <div class="search">${I.search()}<input id="dq" placeholder="Найти слово или правило…" value="${esc(p.q || "")}" oninput="dictSearch(this.value)">${q ? `<button onclick="setDictFilter('q','')" style="color:var(--muted)">${I.close()}</button>` : ""}</div>
+    <div class="sect"><div class="t">Тип задания</div><div class="tiny muted">${line ? `№${line}` : "все"}</div></div>
+    <div class="hscroll"><button class="chip ${!line ? "on" : ""}" onclick="setDictFilter('dictLine',0)">Все типы</button>${window.readyLines().map(n => `<button class="chip ${line === n ? "on" : ""}" onclick="setDictFilter('dictLine',${n})">№${n}</button>`).join("")}</div>
+    <div class="row mt dict-select-row">
+      <label class="tiny muted grow" for="dictRule">Правило</label>
+      <select id="dictRule" onchange="setDictFilter('dictRule',this.value)">
+        <option value="">Все правила</option>
+        ${rules.map(item => `<option value="${esc(item.id)}" ${rule === item.id ? "selected" : ""}>№${item.line} · ${esc(item.title)}</option>`).join("")}
+      </select>
+    </div>
+    <div class="hscroll mt" aria-label="Категории слов">
+      <button class="chip ${group === "all" ? "on" : ""}" onclick="setDictFilter('dictGroup','all')">Все слова</button>
+      <button class="chip ${group === "hard" ? "on" : ""}" onclick="setDictFilter('dictGroup','hard')">Сложные</button>
+      <button class="chip ${group === "mistakes" ? "on" : ""}" onclick="setDictFilter('dictGroup','mistakes')">Легко ошибиться · мои ошибки</button>
+    </div>
+    <div class="tiny muted mt-s" style="padding:0 2px">Сложные — высокий уровень задания. «Легко ошибиться» — строки, где уже была ошибка или понадобилась повторная попытка.</div>
+    <div class="tiny muted mt" style="padding:0 2px">${list.length} совпадений · буква в слове скрыта, подсказка объясняет правило.</div>
+    <div class="list mt dict-results">
+      ${visible.map(item => {
+        const mistake = DB.isMistake(item.taskId) || ((DB.ans(item.taskId) || {}).tries > 1);
+        const tags = `${item.level >= 3 ? `<span class="pill red">Сложное</span>` : ""}${mistake ? `<span class="pill amber">Есть ошибка</span>` : ""}`;
+        const ruleNames = item.rules.slice(0, 2).join(" · ");
+        return `<button class="dict-row" onclick="openTask(${Number(item.taskId)})">
+          <div class="dict-l"><b>№${item.line}</b><small>ряд ${esc(item.row)}</small></div>
+          <div class="grow"><div class="dict-w">${markWord(item.words.join(", "), q)}</div>
+            <div class="dict-r">${esc(item.hint).slice(0, 180)}</div>
+            <div class="dict-meta"><span>${esc(ruleNames || "Без привязки к правилу")}</span>${tags}</div>
+          </div><span class="chev" style="margin-left:8px">${I.chev()}</span>
+        </button>`;
+      }).join("")}
+      ${list.length ? "" : `<div class="empty"><div class="ic">${I.search()}</div><div class="h">Ничего не найдено</div><div class="p">Попробуйте другое слово, правило или тип задания.</div></div>`}
+    </div>
+    ${list.length > 100 ? `<div class="tiny muted mt" style="text-align:center">Показаны первые 100 совпадений — уточните фильтр</div>` : ""}
+  </div>
+  ${navHTML()}`;
+};
+function dictSearch(value) {
+  clearTimeout(dictT);
+  dictT = setTimeout(() => {
+    App.state.params = Object.assign({}, App.state.params || {}, { q: value });
+    render(true);
+    const input = $("#dq");
+    if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  }, 220);
+}
+
+/* ---------- обновления Windows-версии из настроек ---------- */
+window.desktopUpdateState = { state: "idle", message: "Проверку обновлений можно запустить вручную." };
+function updateDesktopStatus(payload) {
+  payload = payload || {};
+  const state = payload.state || "idle";
+  const version = payload.version ? ` ${String(payload.version)}` : "";
+  const percent = Number(payload.percent) || 0;
+  const messages = {
+    checking: "Проверяем обновления…",
+    available: `Найдена новая версия${version}. Загружаем…`,
+    downloading: `Загрузка обновления · ${Math.max(0, Math.min(100, Math.round(percent)))}%`,
+    downloaded: `Обновление${version} готово к установке.`,
+    notAvailable: "Установлена последняя версия.",
+    error: `Проверка не удалась: ${String(payload.message || "проверьте подключение к интернету")}`,
+    idle: "Проверку обновлений можно запустить вручную."
+  };
+  window.desktopUpdateState = { state, message: messages[state] || messages.idle, version: payload.version || "" };
+  const info = document.getElementById("desktopUpdateInfo");
+  const action = document.getElementById("desktopUpdateAction");
+  const row = document.getElementById("desktopUpdateRow");
+  if (info) info.textContent = window.desktopUpdateState.message;
+  if (action) action.textContent = state === "downloaded" ? "Установить" : state === "checking" || state === "downloading" ? "" : "Проверить";
+  if (row) row.onclick = state === "downloaded" ? installDesktopUpdate : checkDesktopUpdates;
+  if (state === "downloaded") toast("Обновление готово — нажмите «Установить» в настройках", 3500);
+  else if (state === "notAvailable") toast("У вас установлена последняя версия", 1800);
+  else if (state === "error") toast("Не удалось проверить обновления", 2200);
+}
+async function checkDesktopUpdates() {
+  const bridge = window.desktopBridge;
+  if (!bridge || typeof bridge.checkForUpdates !== "function") {
+    updateDesktopStatus({ state: "idle" });
+    window.desktopUpdateState.message = "Автообновление доступно в Windows-приложении.";
+    const info = document.getElementById("desktopUpdateInfo");
+    if (info) info.textContent = window.desktopUpdateState.message;
+    toast("Проверка обновлений доступна в версии для ПК", 2200);
+    return;
+  }
+  updateDesktopStatus({ state: "checking" });
+  try {
+    const result = await bridge.checkForUpdates();
+    if (result && result.state && result.state !== "checking") updateDesktopStatus(result);
+  } catch (error) {
+    updateDesktopStatus({ state: "error", message: error && error.message ? error.message : "неизвестная ошибка" });
+  }
+}
+async function installDesktopUpdate() {
+  const bridge = window.desktopBridge;
+  if (!bridge || typeof bridge.installUpdate !== "function") return;
+  try { await bridge.installUpdate(); }
+  catch (error) { updateDesktopStatus({ state: "error", message: error && error.message ? error.message : "не удалось установить" }); }
+}
+function initDesktopUpdates() {
+  const bridge = window.desktopBridge;
+  if (!bridge || !bridge.isDesktop) return;
+  if (typeof bridge.onUpdateStatus === "function") bridge.onUpdateStatus(updateDesktopStatus);
+  if (typeof bridge.getUpdateStatus === "function") bridge.getUpdateStatus().then(updateDesktopStatus).catch(() => {});
+}
+window.addEventListener("load", () => setTimeout(initDesktopUpdates, 300));
+
+const _profileWithDesktopUpdates = Screens.profile;
+Screens.profile = function () {
+  let html = _profileWithDesktopUpdates();
+  const updateRow = `<button class="list-row" id="desktopUpdateRow" onclick="checkDesktopUpdates()">
+    <div class="icon-tile indigo">${I.refresh()}</div><div class="grow"><div class="lr-t">Обновление приложения</div><div class="lr-s" id="desktopUpdateInfo">${esc(window.desktopUpdateState.message)}</div></div>
+    <span class="pill gray" id="desktopUpdateAction">Проверить</span>
+  </button>`;
+  html = html.replace(
+    /(<div class="sect"><div class="t">Настройки<\/div><\/div>\s*<div class="list">[\s\S]*?)(\s*<\/div>\s*<div class="sect"><div class="t">Приложение<\/div><\/div>)/,
+    (_match, settingsList, appSection) => `${settingsList}${updateRow}${appSection}`
+  );
+  const errorVariantRow = `<button class="list-row" onclick="startMistakeVariant()"><div class="icon-tile red">${I.target()}</div><div class="grow"><div class="lr-t">Вариант только из ошибок</div><div class="lr-s">Выбрать типы, количество и таймер</div></div>${I.chev()}</button>`;
+  html = html.replace(/(<button class="list-row" onclick="startVariant\(\)">[\s\S]*?<\/button>)/, `$1${errorVariantRow}`);
+  return html;
+};
+
+/* После основного boot данные уже загружены и текущий тип применён. */
+window.addEventListener("load", () => {
+  if (DB && DB.data) {
+    const restored = restoreActiveVariantSession();
+    if (restored && App.state.screen !== "onboard") render(true);
+  }
+});
 
 </script>
 

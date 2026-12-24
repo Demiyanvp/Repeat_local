@@ -375,7 +375,7 @@ Screens.tasks = function () {
       <div class="tb-title">Задание №${window.META.taskNo}</div>
       <div class="tb-sub">${esc(window.META.topic)} · ${TASKS.length} заданий</div>
     </div>
-    <button class="tb-btn" onclick="openSheet('lines')" title="Линии заданий">${I.layers()}</button>
+    <button class="tb-btn" onclick="openSheet('lines')" title="Типы заданий">${I.layers()}</button>
     <button class="tb-btn" onclick="openSheet('progress')" title="Прогресс">${I.stats()}</button>
   </header>
   <div class="content">
@@ -400,7 +400,7 @@ Screens.tasks = function () {
       ${list.length ? list.map(taskCardHTML).join("") : emptyStateHTML(filt, q)}
     </div>
 
-    <div class="tiny muted mt" style="text-align:center;line-height:1.5">Источник и ссылка указаны в задании; авторские подборки — учебные примеры, не полный официальный банк ФИПИ.<br>Теория по линии №${window.META.taskNo}: ${esc(window.META.topic)}</div>
+    <div class="tiny muted mt" style="text-align:center;line-height:1.5">Источник и ссылка указаны в задании; авторские подборки — учебные примеры, не полный официальный банк ФИПИ.<br>Теория по типу/номеру №${window.META.taskNo}: ${esc(window.META.topic)}</div>
   </div>
   ${navHTML()}`;
 };
@@ -535,7 +535,7 @@ function startTrain(mode, opts) {
     ids = ids.slice(0, 10);
   }
   if (!ids.length && mode === "mistakes") {
-    toast("Ошибок пока нет ни в одной линии");
+    toast("Ошибок пока нет ни в одном типе заданий");
     return;
   }
   if (!ids.length) ids = all;
@@ -586,7 +586,7 @@ Screens.solve = function () {
     ${Session.exam ? `<div class="pill gray" id="tmr">${I.clock()} ${fmtTime(remaining())}</div>` : ""}
     <button class="tb-btn" onclick="openSheet('sheet')">${I.list()}</button>
   </header>
-  <div class="content no-nav" style="${Session.exam ? "padding-bottom:120px" : "padding-bottom:24px"}">
+  <div class="content no-nav" style="${Session.exam ? "padding-bottom:120px" : Session.mode === "variant" ? "padding-bottom:88px" : "padding-bottom:24px"}">
     ${Session.ids.length > 1 ? `<div class="bar" style="height:5px;margin-bottom:14px"><i style="width:${Math.round((Session.idx) / Session.ids.length * 100)}%"></i></div>` : ""}
 
     <div class="task-text">${esc(t.q)}</div>
@@ -605,7 +605,7 @@ Screens.solve = function () {
 
     <div class="tiny muted mt" style="text-align:center;padding-bottom:8px">Источник: ${taskSourceHTML(t)}</div>
   </div>
-  ${st === "input" ? "" : navHTML()}
+  ${st !== "input" || Session.mode === "variant" ? navHTML() : ""}
   ${st === "input" && Session.exam ? `<div style="height:0"></div>` : ""}`;
 };
 
@@ -889,7 +889,7 @@ function selectTheoryLine(line) {
 }
 function trainTheoryLine(line) {
   const n = Number(line);
-  if (!window.LINE_BANKS[n]) { toast("Для этой линии пока нет заданий"); return; }
+  if (!window.LINE_BANKS[n]) { toast("Для этого типа заданий пока нет банка"); return; }
   DB.data.settings.line = n;
   DB.save();
   window.applyLine(true);
@@ -906,7 +906,7 @@ Screens.theory = function () {
     <div class="content">
       <div class="card pad">
         <div class="bold">По какому заданию открыть теорию?</div>
-        <div class="small muted mt-s">Выберите номер: правила, примеры и тренировка будут относиться только к этой линии.</div>
+        <div class="small muted mt-s">Выберите номер: правила, примеры и тренировка будут относиться только к этому типу/номеру.</div>
       </div>
       <div class="list mt">
         ${window.readyLines().map(n => {
@@ -919,7 +919,7 @@ Screens.theory = function () {
           </button>`;
         }).join("")}
       </div>
-      <div class="tiny muted mt" style="text-align:center">Номера 4, 9 и 10 доступны вместе с остальными готовыми линиями.</div>
+      <div class="tiny muted mt" style="text-align:center">Номера 4, 9 и 10 доступны вместе с остальными готовыми типами заданий.</div>
     </div>
     ${navHTML()}`;
   }
@@ -1071,8 +1071,8 @@ Screens.profile = function () {
     <div class="sect"><div class="t">Мои задания</div></div>
     <div class="list">
       <button class="list-row" onclick="goTab('tasks');setFilter('fav')"><div class="icon-tile red">${I.heart(true)}</div><div class="grow"><div class="lr-t">Избранное</div><div class="lr-s">${DB.data.favorites.length} ${decl(DB.data.favorites.length, "задание", "задания", "заданий")}</div></div>${I.chev()}</button>
-      <button class="list-row" onclick="goTab('tasks');setFilter('wrong')"><div class="icon-tile amber">${I.target()}</div><div class="grow"><div class="lr-t">С ошибками в этой линии</div><div class="lr-s">${TASKS.filter(t => DB.isMistake(t.id)).length} заданий · фильтр списка</div></div>${I.chev()}</button>
-      <button class="list-row" onclick="startTrain('mistakes')"><div class="icon-tile red">${I.refresh()}</div><div class="grow"><div class="lr-t">Разобрать ошибки во всех линиях</div><div class="lr-s">${allMistakeTasks().length} заданий в очереди</div></div>${I.chev()}</button>
+      <button class="list-row" onclick="goTab('tasks');setFilter('wrong')"><div class="icon-tile amber">${I.target()}</div><div class="grow"><div class="lr-t">С ошибками в этом типе</div><div class="lr-s">${TASKS.filter(t => DB.isMistake(t.id)).length} заданий · фильтр списка</div></div>${I.chev()}</button>
+      <button class="list-row" onclick="startTrain('mistakes')"><div class="icon-tile red">${I.refresh()}</div><div class="grow"><div class="lr-t">Разобрать ошибки по всем типам</div><div class="lr-s">${allMistakeTasks().length} заданий в очереди</div></div>${I.chev()}</button>
       <button class="list-row" onclick="goTab('stats')"><div class="icon-tile green">${I.stats()}</div><div class="grow"><div class="lr-t">Аналитика</div><div class="lr-s">Прогресс и слабые темы</div></div>${I.chev()}</button>
     </div>
 
@@ -1092,7 +1092,7 @@ Screens.profile = function () {
 
     <div class="sect"><div class="t">Приложение</div></div>
     <div class="list">
-      <button class="list-row" onclick="go('about')"><div class="icon-tile indigo">${I.info()}</div><div class="grow"><div class="lr-t">О приложении</div><div class="lr-s">Линии заданий, режим ответа, версия ${esc(window.APP_VERSION || "")}</div></div><span class="chev">${I.chev()}</span></button>
+      <button class="list-row" onclick="go('about')"><div class="icon-tile indigo">${I.info()}</div><div class="grow"><div class="lr-t">О приложении</div><div class="lr-s">Типы заданий, режим ответа, версия ${esc(window.APP_VERSION || "")}</div></div><span class="chev">${I.chev()}</span></button>
     </div>
 
     <div class="sect"><div class="t">Данные</div></div>
@@ -1104,7 +1104,7 @@ Screens.profile = function () {
     <div class="sect"><div class="t">Версия</div></div>
     <div class="card pad">
       <div class="row" style="justify-content:space-between"><div class="bold">Репет 11</div><div class="pill gray">v${window.APP_VERSION || "1.0"}</div></div>
-      <div class="small muted mt-s">Тренажёр русского языка. Открыто ${window.readyLines().length} ${decl(window.readyLines().length, "линия", "линии", "линий")}: ${window.readyLines().map(n => "№" + n).join(", ")}. Работает офлайн, без рекламы и регистрации; источник указан в каждой карточке.</div>
+      <div class="small muted mt-s">Тренажёр русского языка. Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "тип", "типа", "типов")} заданий: ${window.readyLines().map(n => "№" + n).join(", ")}. Работает офлайн, без рекламы и регистрации; источник указан в каждой карточке.</div>
       <div class="tiny muted mt">Устройство: ${dev ? esc(dev.model) + " · Android " + esc(dev.v) : "веб-превью"}</div>
     </div>
   </div>
@@ -1162,10 +1162,10 @@ function sheetHTML(kind) {
   }
   if (kind === "lines") {
     const cur = window.currentLine();
-    return `<div class="handle"></div><div class="st">Линии заданий</div>
+    return `<div class="handle"></div><div class="st">Типы заданий</div>
       <div class="sheet-lines">${window.linesSummary().map(l => `
         <button class="line-row ${l.id === cur ? "on" : ""} ${l.ready ? "" : "dim"}"
-                onclick="${l.ready ? `switchLine(${l.id});closeSheet()` : `toast('Линия №${l.id} в разработке')`}">
+                onclick="${l.ready ? `switchLine(${l.id});closeSheet()` : `toast('Тип/номер №${l.id} в разработке')`}">
           <div class="lr-num">${l.id}</div>
           <div class="grow">
             <div class="lr-t">Задание №${l.id}</div>
@@ -1177,8 +1177,8 @@ function sheetHTML(kind) {
             : `<span class="tiny muted">скоро</span>`}
         </button>`).join("")}
       </div>
-      <div class="mini-note mt">Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "линия", "линии", "линий")} с учебными заданиями. Прогресс по каждой линии считается отдельно — переключайтесь стрелками или здесь.</div>
-      <button class="btn soft block mt" onclick="closeSheet();go('about')">Все линии и версия</button>`;
+      <div class="mini-note mt">Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "тип", "типа", "типов")} заданий с учебным банком. Прогресс по каждому типу считается отдельно — переключайтесь здесь.</div>
+      <button class="btn soft block mt" onclick="closeSheet();go('about')">Все типы заданий и версия</button>`;
   }
   if (kind === "progress") {
     const s = DB.summary();
@@ -1243,8 +1243,8 @@ window.FLASHCARDS = (function () {
 })();
 
 const ONBOARD = [
-  { art: "🎯", t: "Выберите линию", p: "Тренируйтесь по доступным банкам: интерактивные задания, мгновенная проверка и разбор каждого ответа. Линии переключаются в один тап." },
-  { art: "📚", t: "Теория, которая работает", p: "Правила по каждой линии: сигнал в слове → что писать, с примерами и подсказками. Плюс 7 тем оформления и разбор ошибок." },
+  { art: "🎯", t: "Выберите тип/номер задания", p: "Тренируйтесь по доступным банкам: интерактивные задания, мгновенная проверка и разбор каждого ответа. Типы заданий переключаются в один тап." },
+  { art: "📚", t: "Теория, которая работает", p: "Правила по каждому типу задания: сигнал в слове → что писать, с примерами и подсказками. Плюс 7 тем оформления и разбор ошибок." },
   { art: "🔥", t: "Привычка решать каждый день", p: "Серия дней, слабые темы, карточки для памяти и полный вариант с оценкой. Без рекламы и регистрации — всё офлайн." }
 ];
 
@@ -1312,7 +1312,7 @@ Screens["variant-builder"] = function () {
       <div class="bold">Свой вариант</div>
       <div class="small muted mt-s">Выберите задания по одному номеру или нескольким. Из каждого банка случайно возьмутся нужные задания; размер — от 1 до 14.</div>
     </div>
-    <div class="sect"><div class="t">Номера и количество</div><div class="tiny muted">до 14 заданий</div></div>
+    <div class="sect"><div class="t">Типы и количество</div><div class="tiny muted">до 14 заданий</div></div>
     <div class="list variant-lines">
       ${window.readyLines().map(line => {
         const info = window.LINE_INFO[line] || {};
@@ -1324,9 +1324,9 @@ Screens["variant-builder"] = function () {
             <div class="grow"><div class="lr-t">${esc(info.name || ("Задание №" + line))}</div><div class="lr-s">${bank.length} заданий в банке</div></div>
           </div>
           <div class="variant-counter">
-            <button class="variant-step" onclick="changeVariantCount(${line},-1)" aria-label="Уменьшить количество заданий линии ${line}" ${count <= 0 ? "disabled" : ""}>−</button>
+            <button class="variant-step" onclick="changeVariantCount(${line},-1)" aria-label="Уменьшить количество заданий типа №${line}" ${count <= 0 ? "disabled" : ""}>−</button>
             <span class="variant-count" aria-live="polite">${count}</span>
-            <button class="variant-step" onclick="changeVariantCount(${line},1)" aria-label="Увеличить количество заданий линии ${line}" ${count >= bank.length || total >= 14 ? "disabled" : ""}>+</button>
+            <button class="variant-step" onclick="changeVariantCount(${line},1)" aria-label="Увеличить количество заданий типа №${line}" ${count >= bank.length || total >= 14 ? "disabled" : ""}>+</button>
           </div>
         </div>`;
       }).join("")}

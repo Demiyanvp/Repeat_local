@@ -46,7 +46,8 @@ for (const file of [
   "app/assets/www/tasks_imported_fipi_16.js",
   "app/assets/www/app.js",
   "app/assets/www/app_v6.js",
-  "app/assets/www/lines.js"
+  "app/assets/www/lines.js",
+  "app/assets/www/app_enhancements.js"
 ]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
 }

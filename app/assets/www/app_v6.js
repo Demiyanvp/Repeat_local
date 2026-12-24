@@ -288,10 +288,10 @@ Screens.about = function () {
       <div class="small muted mt-s">Тренажёр русского языка для подготовки к ЕГЭ. Работает без интернета, без рекламы и регистрации. Источники импортированных заданий и учебных подборок указаны в карточках; разборы доступны офлайн.</div>
     </div>
 
-    <div class="sect"><div class="t">Линии заданий</div></div>
+    <div class="sect"><div class="t">Типы заданий</div></div>
     <div class="list">
       ${lines.map(l => `
-        <div class="list-row ${l.ready ? "" : "dim"}" ${l.ready ? `onclick="switchLine(${l.id})"` : `onclick="toast('Линия №${l.id} в разработке')"`}>
+        <div class="list-row ${l.ready ? "" : "dim"}" ${l.ready ? `onclick="switchLine(${l.id})"` : `onclick="toast('Тип/номер №${l.id} в разработке')"`}>
           <div class="icon-tile ${l.ready ? "indigo" : "gray"}">${l.id}</div>
           <div class="grow"><div class="lr-t">Задание №${l.id}</div><div class="lr-s">${esc(l.name)}</div></div>
           ${l.ready ? `<span class="pill ${l.id === window.currentLine() ? "indigo" : "gray"}">${l.count}</span>` : `<span class="tiny muted">скоро</span>`}
@@ -301,7 +301,7 @@ Screens.about = function () {
       const ls = window.linesSummary ? window.linesSummary().filter(l => l.ready) : [];
       const total = ls.reduce((a, l) => a + l.total, 0);
       const done = ls.reduce((a, l) => a + l.correct, 0);
-      return `Доступно ${ls.length} ${decl(ls.length, "линия", "линии", "линий")} — ${total} ${decl(total, "задание", "задания", "заданий")} с разбором, решено верно ${done}. Активная линия: №${window.META.taskNo}. Переключайте номера в разделе «Линии заданий».`;
+      return `Доступно ${ls.length} ${decl(ls.length, "тип", "типа", "типов")} заданий — ${total} ${decl(total, "задание", "задания", "заданий")} с разбором, решено верно ${done}. Активный тип/номер: №${window.META.taskNo}. Переключайте номера в разделе «Типы заданий».`;
     })()}</div>
 
     <div class="sect"><div class="t">Настройки</div></div>
