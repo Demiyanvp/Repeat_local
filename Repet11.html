@@ -82555,6 +82555,98 @@ function dictSearch(value) {
   }, 220);
 }
 
+/* ---------- Проверка опубликованной HTML-версии и переход к релизам ---------- */
+const UPDATE_RELEASES_URL = "https://github.com/Demiyanvp/Repeat_local/releases/latest";
+const UPDATE_RELEASE_API_URL = "https://api.github.com/repos/Demiyanvp/Repeat_local/releases/latest";
+window.htmlUpdateState = { state: "idle", message: "Проверьте, доступна ли новая HTML-версия." };
+window.androidUpdateState = { message: "Откройте страницу релизов, чтобы проверить обновление и скачать APK." };
+function compareUpdateVersions(left, right) {
+  const parse = value => {
+    const match = String(value || "").trim().replace(/^v/i, "").match(/^(\d+(?:\.\d+){0,3})$/);
+    return match ? match[1].split(".").map(Number) : null;
+  };
+  const a = parse(left), b = parse(right);
+  if (!a || !b) return null;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const difference = (a[i] || 0) - (b[i] || 0);
+    if (difference) return difference > 0 ? 1 : -1;
+  }
+  return 0;
+}
+function updateHtmlStatus(payload) {
+  payload = payload || {};
+  const state = payload.state || "idle";
+  const version = payload.version ? ` v${String(payload.version).replace(/^v/i, "")}` : "";
+  const messages = {
+    checking: "Проверяем релизы GitHub…",
+    available: payload.hasHtml
+      ? `Доступна новая версия${version}. Откройте релиз, чтобы скачать HTML-файл.`
+      : `Доступна новая версия${version}, но HTML-файл пока не прикреплён к релизу.`,
+    notAvailable: `Установлена последняя HTML-версия${version}.`,
+    error: String(payload.message || "Не удалось проверить обновления. Откройте страницу релизов вручную."),
+    idle: "Проверьте, доступна ли новая HTML-версия."
+  };
+  window.htmlUpdateState = {
+    state,
+    version: payload.version || "",
+    releaseUrl: payload.releaseUrl || UPDATE_RELEASES_URL,
+    hasHtml: !!payload.hasHtml,
+    hasApk: !!payload.hasApk,
+    message: messages[state] || messages.idle
+  };
+  const info = document.getElementById("htmlUpdateInfo");
+  const action = document.getElementById("htmlUpdateAction");
+  const row = document.getElementById("htmlUpdateRow");
+  if (info) info.textContent = window.htmlUpdateState.message;
+  if (action) action.textContent = state === "checking" ? "…" : state === "available" || state === "error" ? "Открыть релизы" : "Проверить";
+  if (row) row.onclick = state === "available" || state === "error" ? openHtmlReleasePage : checkHtmlUpdates;
+}
+async function checkHtmlUpdates() {
+  updateHtmlStatus({ state: "checking" });
+  try {
+    if (typeof window.fetch !== "function") throw new Error("браузер не поддерживает сетевую проверку");
+    const response = await window.fetch(UPDATE_RELEASE_API_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store"
+    });
+    if (response.status === 404) {
+      updateHtmlStatus({ state: "error", message: "Релизы ещё не опубликованы. Откройте страницу релизов позже." });
+      return;
+    }
+    if (!response.ok) throw new Error(`сервер вернул HTTP ${response.status}`);
+    const release = await response.json();
+    const version = String(release.tag_name || "").replace(/^v/i, "");
+    const comparison = compareUpdateVersions(version, window.APP_VERSION || "");
+    if (comparison === null) throw new Error("не удалось определить номер версии релиза");
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    updateHtmlStatus({
+      state: comparison > 0 ? "available" : "notAvailable",
+      version,
+      releaseUrl: release.html_url || UPDATE_RELEASES_URL,
+      hasHtml: assets.some(asset => asset.name === "Repet11.html"),
+      hasApk: assets.some(asset => asset.name === "Repet11.apk")
+    });
+  } catch (error) {
+    updateHtmlStatus({
+      state: "error",
+      message: `Проверка не удалась: ${String(error && error.message || "проверьте подключение к интернету")}`
+    });
+  }
+}
+function openHtmlReleasePage() {
+  window.open(UPDATE_RELEASES_URL, "_blank", "noopener,noreferrer");
+}
+function openAndroidReleasePage() {
+  window.androidUpdateState.message = "Открываем страницу релизов GitHub — там можно скачать APK и установить его.";
+  const info = document.getElementById("androidUpdateInfo");
+  if (info) info.textContent = window.androidUpdateState.message;
+  if (window.Native && typeof window.Native.openLatestRelease === "function") {
+    window.Native.openLatestRelease();
+  } else {
+    window.location.href = UPDATE_RELEASES_URL;
+  }
+}
+
 /* ---------- обновления Windows-версии из настроек ---------- */
 window.desktopUpdateState = { state: "idle", message: "Проверку обновлений можно запустить вручную." };
 function updateDesktopStatus(payload) {
@@ -82617,10 +82709,26 @@ window.addEventListener("load", () => setTimeout(initDesktopUpdates, 300));
 const _profileWithDesktopUpdates = Screens.profile;
 Screens.profile = function () {
   let html = _profileWithDesktopUpdates();
-  const updateRow = `<button class="list-row" id="desktopUpdateRow" onclick="checkDesktopUpdates()">
-    <div class="icon-tile indigo">${I.refresh()}</div><div class="grow"><div class="lr-t">Обновление приложения</div><div class="lr-s" id="desktopUpdateInfo">${esc(window.desktopUpdateState.message)}</div></div>
-    <span class="pill gray" id="desktopUpdateAction">Проверить</span>
-  </button>`;
+  const isDesktop = !!(window.desktopBridge && window.desktopBridge.isDesktop);
+  const isAndroid = !!(window.Native && typeof window.Native.deviceInfo === "function");
+  let updateRow;
+  if (isDesktop) {
+    updateRow = `<button class="list-row" id="desktopUpdateRow" onclick="checkDesktopUpdates()">
+      <div class="icon-tile indigo">${I.refresh()}</div><div class="grow"><div class="lr-t">Обновление приложения</div><div class="lr-s" id="desktopUpdateInfo">${esc(window.desktopUpdateState.message)}</div></div>
+      <span class="pill gray" id="desktopUpdateAction">Проверить</span>
+    </button>`;
+  } else if (isAndroid) {
+    updateRow = `<button class="list-row" id="androidUpdateRow" onclick="openAndroidReleasePage()">
+      <div class="icon-tile indigo">${I.refresh()}</div><div class="grow"><div class="lr-t">Обновление приложения</div><div class="lr-s" id="androidUpdateInfo">${esc(window.androidUpdateState.message)}</div></div>
+      <span class="pill gray">Проверить</span>
+    </button>`;
+  } else {
+    const openRelease = window.htmlUpdateState.state === "available" || window.htmlUpdateState.state === "error";
+    updateRow = `<button class="list-row" id="htmlUpdateRow" onclick="${openRelease ? "openHtmlReleasePage()" : "checkHtmlUpdates()"}">
+      <div class="icon-tile indigo">${I.refresh()}</div><div class="grow"><div class="lr-t">Обновление приложения</div><div class="lr-s" id="htmlUpdateInfo">${esc(window.htmlUpdateState.message)}</div></div>
+      <span class="pill gray" id="htmlUpdateAction">${openRelease ? "Открыть релизы" : "Проверить"}</span>
+    </button>`;
+  }
   html = html.replace(
     /(<div class="sect"><div class="t">Настройки<\/div><\/div>\s*<div class="list">[\s\S]*?)(\s*<\/div>\s*<div class="sect"><div class="t">Приложение<\/div><\/div>)/,
     (_match, settingsList, appSection) => `${settingsList}${updateRow}${appSection}`

@@ -32,8 +32,13 @@ jobs:
         shell: bash
         run: |
           version="$(node -p "require('./desktop/package.json').version")"
+          web_version="$(node -e 'const s=require("fs").readFileSync("app/assets/www/data.js","utf8"); const m=s.match(/APP_VERSION = "([^"]+)"/); if (!m) process.exit(1); console.log(m[1]);')"
           test "$GITHUB_REF_NAME" = "v${version}" || {
-            echo "Expected tag v${version}, got ${GITHUB_REF_NAME}" >&2
+            echo "Expected desktop tag v${version}, got ${GITHUB_REF_NAME}" >&2
+            exit 1
+          }
+          test "$GITHUB_REF_NAME" = "v${web_version}" || {
+            echo "Expected web app tag v${web_version}, got ${GITHUB_REF_NAME}" >&2
             exit 1
           }
 
@@ -57,9 +62,11 @@ jobs:
             "$installer" \
             "${installer}.blockmap" \
             "desktop/dist/latest.yml" \
+            "Repet11.apk" \
+            "Repet11.html" \
             --repo "$GITHUB_REPOSITORY" \
             --title "Репет 11 ${GITHUB_REF_NAME}" \
-            --notes "Windows-версия Репет 11 ${version}."
+            --notes "Релиз Репет 11 ${version}: установщик Windows, APK Android и автономный HTML-файл."
 
       - name: Attach Windows installer to this workflow run
         if: github.ref_type == 'branch'
