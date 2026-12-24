@@ -265,6 +265,9 @@ context.fetch = async () => ({
   assert.doesNotMatch(androidProfileHtml, /id="htmlUpdateRow"/);
   vm.runInContext("openAndroidReleasePage()", context);
   assert.equal(vm.runInContext("window.releaseOpened", context), true);
+  context.location = {href: "file:///android_asset/www/index.html"};
+  vm.runInContext(`window.Native = {deviceInfo: () => "{}"}; openAndroidReleasePage()`, context);
+  assert.equal(context.location.href, "https://github.com/Demiyanvp/Repeat_local/releases/latest", "older Android shells should fall back to the existing external-link handler");
 
   context.desktopBridge = { isDesktop: true };
   const desktopProfileHtml = vm.runInContext("Screens.profile()", context);
