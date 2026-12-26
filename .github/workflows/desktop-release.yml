@@ -40,11 +40,29 @@ jobs:
           PY
 
       - name: Build signed Android APK
+        shell: bash
         run: |
+          set -euo pipefail
           sdk_path="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          test -n "$sdk_path" || { echo "Android SDK path was not configured" >&2; exit 1; }
+          if [[ -z "$sdk_path" ]]; then
+            echo "::error title=Android SDK::Neither ANDROID_SDK_ROOT nor ANDROID_HOME is configured"
+            exit 1
+          fi
+          if [[ ! -x "$sdk_path/build-tools/34.0.0/aapt2" || ! -f "$sdk_path/platforms/android-34/android.jar" ]]; then
+            echo "::error title=Android SDK::Required SDK packages are missing at $sdk_path (build-tools/34.0.0 or platforms/android-34)"
+            exit 1
+          fi
           echo "Using Android SDK at $sdk_path"
-          ANDROID_SDK="$sdk_path" ./build/build.sh Repet11.apk
+          set +e
+          ANDROID_SDK="$sdk_path" ./build/build.sh Repet11.apk > build/android-build.log 2>&1
+          build_status=$?
+          set -e
+          cat build/android-build.log
+          if (( build_status != 0 )); then
+            details="$(tail -n 20 build/android-build.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')"
+            echo "::error title=Android APK build failed::$details"
+            exit "$build_status"
+          fi
 
       - name: Upload Android APK for release job
         uses: actions/upload-artifact@v7
