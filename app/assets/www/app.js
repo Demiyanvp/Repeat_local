@@ -201,7 +201,93 @@ window.__androidBack = function () {
   return "exit";
 };
 
-/* ---------------- bottom nav ---------------- */
+/* ---------------- навигация: снизу или боковая панель ---------------- */
+const NAV_RAIL_WIDTH = 66;
+const NAV_MIN_WIDTH = 150;
+const NAV_MAX_WIDTH = 380;
+const NAV_COLLAPSE_THRESHOLD = 126;
+
+function navigationSettings() {
+  return DB.data && DB.data.settings ? DB.data.settings : {};
+}
+function defaultNavigationPosition() {
+  if (window.matchMedia) {
+    try { return window.matchMedia("(min-width: 900px)").matches ? "left" : "bottom"; } catch (e) {}
+  }
+  return (Number(window.innerWidth) || 0) >= 900 ? "left" : "bottom";
+}
+function getNavigationPosition() {
+  const saved = navigationSettings().navPosition;
+  return saved === "left" || saved === "bottom" ? saved : defaultNavigationPosition();
+}
+function getNavigationMaxWidth() {
+  const available = Math.max(NAV_MIN_WIDTH, (Number(window.innerWidth) || 1280) - 240);
+  return Math.min(NAV_MAX_WIDTH, available);
+}
+function getNavigationWidth() {
+  const saved = Number(navigationSettings().navWidth);
+  const fallback = Math.min(244, Math.max(NAV_MIN_WIDTH, Math.round((Number(window.innerWidth) || 1280) * 0.24)));
+  const width = Number.isFinite(saved) ? saved : fallback;
+  return Math.max(NAV_MIN_WIDTH, Math.min(getNavigationMaxWidth(), width));
+}
+function getNavigationCollapsed() {
+  const saved = navigationSettings().navCollapsed;
+  if (typeof saved === "boolean") return saved;
+  return (Number(window.innerWidth) || 0) < 720;
+}
+function applyNavigationLayout(preview) {
+  const position = preview && preview.position ? preview.position : getNavigationPosition();
+  const collapsed = position === "left" && preview && typeof preview.collapsed === "boolean"
+    ? preview.collapsed
+    : position === "left" && getNavigationCollapsed();
+  const width = preview && Number.isFinite(preview.width) ? preview.width : getNavigationWidth();
+  const effectiveWidth = position === "left" ? (collapsed ? NAV_RAIL_WIDTH : width) : 0;
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle("nav-left", position === "left");
+    document.body.classList.toggle("nav-bottom", position === "bottom");
+    document.body.classList.toggle("nav-collapsed", collapsed);
+  }
+  if (document.documentElement && document.documentElement.style && document.documentElement.style.setProperty) {
+    document.documentElement.style.setProperty("--nav-width", effectiveWidth + "px");
+  }
+  return { position, collapsed, width: effectiveWidth };
+}
+function setNavigationPosition(position) {
+  if (position !== "left" && position !== "bottom") return;
+  const settings = navigationSettings();
+  settings.navPosition = position;
+  if (position === "left" && typeof settings.navCollapsed !== "boolean" && (Number(window.innerWidth) || 0) < 720) {
+    settings.navCollapsed = true;
+  }
+  DB.save();
+  applyNavigationLayout();
+  render(true);
+}
+function setNavigationSize(width, collapsed) {
+  const settings = navigationSettings();
+  settings.navCollapsed = !!collapsed;
+  if (!collapsed) settings.navWidth = Math.max(NAV_MIN_WIDTH, Math.min(getNavigationMaxWidth(), Number(width) || getNavigationWidth()));
+  DB.save();
+  applyNavigationLayout();
+  render(true);
+}
+function toggleNavigationCollapsed() {
+  if (getNavigationPosition() !== "left") return;
+  setNavigationSize(getNavigationWidth(), !getNavigationCollapsed());
+}
+function navigationSettingsHTML() {
+  const position = getNavigationPosition();
+  return `<div class="list-row nav-position-row">
+    <div class="nav-position-head">
+      <div class="icon-tile gray">${I.layers()}</div>
+      <div class="grow"><div class="lr-t">Положение меню</div><div class="lr-s">Для больших экранов и планшетов рекомендуем нижнее меню. Выбор не зависит от сворачивания боковой панели.</div></div>
+    </div>
+    <div class="nav-position-options" role="radiogroup" aria-label="Положение меню">
+      <button type="button" class="nav-position-option ${position === "left" ? "on" : ""}" role="radio" aria-checked="${position === "left"}" onclick="setNavigationPosition('left')">Слева</button>
+      <button type="button" class="nav-position-option ${position === "bottom" ? "on" : ""}" role="radio" aria-checked="${position === "bottom"}" onclick="setNavigationPosition('bottom')">Снизу</button>
+    </div>
+  </div>`;
+}
 function navHTML() {
   const tabs = [
     ["home", "Главная", I.home],
@@ -210,11 +296,76 @@ function navHTML() {
     ["stats", "Аналитика", I.stats],
     ["profile", "Ещё", I.profile]
   ];
-  return `<nav class="nav">${tabs.map(([id, label, ic]) => `
-    <button class="nav-item ${App.state.tab === id ? "on" : ""}" onclick="goTab('${id}')">
-      <span class="dot"></span>${ic()}${label}
-    </button>`).join("")}</nav>`;
+  const position = getNavigationPosition();
+  const collapsed = position === "left" && getNavigationCollapsed();
+  const width = getNavigationWidth();
+  const collapseLabel = collapsed ? "Развернуть меню" : "Свернуть меню";
+  return `<nav class="nav ${position === "left" ? "nav-side" : "nav-bottom"} ${collapsed ? "is-collapsed" : ""}" id="main-nav" aria-label="Основная навигация">
+    ${tabs.map(([id, label, ic]) => `
+      <button class="nav-item ${App.state.tab === id ? "on" : ""}" onclick="goTab('${id}')" aria-label="${label}" title="${label}" ${App.state.tab === id ? 'aria-current="page"' : ""}>
+        <span class="dot"></span><span class="nav-icon">${ic()}</span><span class="nav-label">${label}</span>
+      </button>`).join("")}
+    <button class="nav-collapse" type="button" onclick="toggleNavigationCollapsed()" aria-controls="main-nav" aria-expanded="${!collapsed}" aria-label="${collapseLabel}" title="${collapseLabel}">
+      <span class="nav-collapse-icon">${collapsed ? I.chev() : I.back()}</span><span class="nav-collapse-label">${collapseLabel}</span>
+    </button>
+  </nav>
+  <div class="nav-resize-handle" role="separator" aria-orientation="vertical" aria-label="Изменить ширину бокового меню" aria-valuemin="${NAV_RAIL_WIDTH}" aria-valuemax="${getNavigationMaxWidth()}" aria-valuenow="${collapsed ? NAV_RAIL_WIDTH : width}" tabindex="${position === "left" ? "0" : "-1"}" title="Перетащите, чтобы изменить ширину меню"></div>`;
 }
+
+let navigationPointerDrag = null;
+document.addEventListener("pointerdown", event => {
+  const target = event.target;
+  const handle = target && target.closest ? target.closest(".nav-resize-handle") : null;
+  if (!handle || getNavigationPosition() !== "left" || (event.button != null && event.button !== 0)) return;
+  if (event.preventDefault) event.preventDefault();
+  const collapsed = getNavigationCollapsed();
+  navigationPointerDrag = {
+    startX: Number(event.clientX) || 0,
+    startWidth: collapsed ? NAV_RAIL_WIDTH : getNavigationWidth(),
+    previewWidth: getNavigationWidth(),
+    previewCollapsed: collapsed
+  };
+  if (document.body && document.body.classList) document.body.classList.add("nav-resizing");
+});
+document.addEventListener("pointermove", event => {
+  if (!navigationPointerDrag) return;
+  const rawWidth = navigationPointerDrag.startWidth + (Number(event.clientX) - navigationPointerDrag.startX);
+  if (rawWidth < NAV_COLLAPSE_THRESHOLD) {
+    navigationPointerDrag.previewCollapsed = true;
+    applyNavigationLayout({ collapsed: true, width: NAV_RAIL_WIDTH });
+  } else {
+    navigationPointerDrag.previewCollapsed = false;
+    navigationPointerDrag.previewWidth = Math.max(NAV_MIN_WIDTH, Math.min(getNavigationMaxWidth(), rawWidth));
+    applyNavigationLayout({ collapsed: false, width: navigationPointerDrag.previewWidth });
+  }
+});
+function finishNavigationResize(commit) {
+  if (!navigationPointerDrag) return;
+  const drag = navigationPointerDrag;
+  navigationPointerDrag = null;
+  if (document.body && document.body.classList) document.body.classList.remove("nav-resizing");
+  if (commit) setNavigationSize(drag.previewWidth, drag.previewCollapsed);
+  else applyNavigationLayout();
+}
+document.addEventListener("pointerup", () => finishNavigationResize(true));
+document.addEventListener("pointercancel", () => finishNavigationResize(false));
+document.addEventListener("keydown", event => {
+  const target = event.target;
+  const handle = target && target.closest ? target.closest(".nav-resize-handle") : null;
+  if (!handle || getNavigationPosition() !== "left") return;
+  if (event.key === "Home") { event.preventDefault(); setNavigationSize(getNavigationWidth(), true); }
+  else if (event.key === "End") { event.preventDefault(); setNavigationSize(getNavigationMaxWidth(), false); }
+  else if (event.key === "ArrowRight") { event.preventDefault(); setNavigationSize(getNavigationCollapsed() ? getNavigationWidth() : getNavigationWidth() + 16, false); }
+  else if (event.key === "ArrowLeft") {
+    event.preventDefault();
+    const next = getNavigationWidth() - 16;
+    setNavigationSize(next, next < NAV_MIN_WIDTH + 8);
+  }
+});
+window.addEventListener("resize", () => {
+  const settings = navigationSettings();
+  if (!settings.navPosition) applyNavigationLayout();
+});
 
 /* ============================================================
    ЭКРАНЫ
@@ -1088,6 +1239,7 @@ Screens.profile = function () {
         <div class="grow"><div class="lr-t">Перемешивать задания</div><div class="lr-s">В тренировке «Микс»</div></div>
         <i class="switch ${DB.data.settings.shuffle !== false ? "on" : ""}" onclick="toggleSetting('shuffle',this)"></i>
       </div>
+      ${navigationSettingsHTML()}
     </div>
 
     <div class="sect"><div class="t">Приложение</div></div>
@@ -1197,6 +1349,7 @@ function jumpTo(i) { Session.idx = i; App.state.params = { state: "input", input
 
 /* ---------------- рендер ---------------- */
 function render(keepScroll) {
+  if (typeof applyNavigationLayout === "function") applyNavigationLayout();
   const y = window.scrollY;
   const app = $("#app");
   const fn = Screens[App.state.screen] || Screens.home;

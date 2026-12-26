@@ -29,6 +29,7 @@ function createWindow() {
     : path.join(__dirname, "web", "index.html");
 
   mainWindow = new BrowserWindow({
+    icon: path.join(__dirname, "icon.ico"),
     width: 1360,
     height: 900,
     minWidth: 900,

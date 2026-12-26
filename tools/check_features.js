@@ -1,18 +1,34 @@
 #!/usr/bin/env node
-/* Behavioral checks for global stats, saved variants, session snapshots and dictionary filters. */
+/* Behavioral checks for global stats, saved variants, navigation preferences and dictionary consistency. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
+const desktopCss = fs.readFileSync(path.join(root, "app/assets/www/desktop-features.css"), "utf8");
+const desktopPackage = JSON.parse(fs.readFileSync(path.join(root, "desktop/package.json"), "utf8"));
+const desktopMain = fs.readFileSync(path.join(root, "desktop/main.cjs"), "utf8");
+assert.match(desktopCss, /html,body\{overflow-x:hidden;overflow-y:auto\}/, "desktop document must remain scrollable with a mouse wheel");
+assert.match(desktopCss, /text-overflow:ellipsis/, "narrow side navigation labels should truncate with an ellipsis");
+assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-item \.nav-label\{display:none\}/, "collapsed side navigation should show icons only");
+assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-resume > span:not\(\.nav-resume-icon\)/, "collapsed-side resume card should keep only its icon");
+assert.equal(desktopPackage.build.win.icon, "icon.ico");
+assert.equal(desktopPackage.build.nsis.installerIcon, "icon.ico");
+assert.equal(desktopPackage.build.nsis.uninstallerIcon, "icon.ico");
+assert(desktopPackage.build.files.includes("icon.ico"), "runtime icon must be packaged with Electron");
+assert(fs.existsSync(path.join(root, "desktop/icon.ico")), "Windows icon asset should exist");
+assert.match(desktopMain, /icon: path\.join\(__dirname, "icon\.ico"\)/, "Electron window should use the application icon");
 const storage = {};
 const classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
+const documentListeners = Object.create(null);
 const document = {
   querySelector: () => null,
   querySelectorAll: () => [],
   getElementById: () => null,
-  addEventListener() {},
+  addEventListener(type, listener) {
+    (documentListeners[type] || (documentListeners[type] = [])).push(listener);
+  },
   body: { style: {}, classList },
   documentElement: { style: { setProperty() {} }, setAttribute() {} },
   hidden: false
@@ -75,6 +91,45 @@ assert.equal(bankSummary.totalStatsTasks, 838, "global stats should include ever
 assert.equal(bankSummary.dictionaryRows > 3000, true, "dictionary should include rows across all task types");
 assert.deepEqual(Array.from(bankSummary.defaultLines), Array.from(bankSummary.lines), "stats should default to all types/numbers");
 
+const stressDictionary = vm.runInContext("window.DICT.filter(item => item.line === 4)", context);
+assert.equal(stressDictionary.length, 515, "line-4 dictionary should include every word row");
+assert.equal(stressDictionary.filter(item => !item.normalizedStress).length, 0, "every line-4 word should use the stress shown in its explanation");
+assert.equal(vm.runInContext(`window.DICT.filter(item => item.line === 4).every(item =>
+  dictionaryTokens(item.words[0]).some(word => dictionaryTokens(item.hint).some(candidate =>
+    normalizeDictionaryToken(word) === normalizeDictionaryToken(candidate) && hasDictionaryStressMark(word) && hasDictionaryStressMark(candidate)
+  ))
+)`, context), true, "the displayed stress mark must agree with the word in the explanation");
+assert.equal(stressDictionary.filter(item => item.sourceWords && item.sourceWords.length).length, 224, "only intentionally incorrect source forms should be shown separately");
+const correctedStressRow = vm.runInContext("window.DICT.find(item => item.taskId === 4001 && item.row === 2)", context);
+assert.equal(correctedStressRow.words[0], "каталОг");
+assert.equal(correctedStressRow.sourceWords[0], "катАлог");
+assert.match(correctedStressRow.hint, /каталОг/);
+assert.equal(vm.runInContext("formatDictionaryStressWord('о́тзыв')", context), "О́тзыв", "initial stress must remain visible when a capitalized word starts a sentence");
+
+const navigationProfile = vm.runInContext("Screens.profile()", context);
+assert.match(navigationProfile, /Положение меню/);
+assert.match(navigationProfile, /больших экранов и планшетов рекомендуем нижнее меню/);
+vm.runInContext(`DB.data.settings.navPosition = "left"; DB.data.settings.navCollapsed = false; DB.data.settings.navWidth = 244`, context);
+const resizeHandle = { closest(selector) { return selector === ".nav-resize-handle" ? this : null; } };
+const fireDocumentEvent = (type, event) => (documentListeners[type] || []).forEach(listener => listener(event || {}));
+fireDocumentEvent("pointerdown", { target: resizeHandle, button: 0, clientX: 244, preventDefault() {} });
+fireDocumentEvent("pointermove", { clientX: 300 });
+fireDocumentEvent("pointerup");
+assert.equal(vm.runInContext("DB.data.settings.navWidth", context), 300, "dragging the divider should persist the sidebar width");
+assert.equal(vm.runInContext("DB.data.settings.navPosition", context), "left");
+fireDocumentEvent("pointerdown", { target: resizeHandle, button: 0, clientX: 300, preventDefault() {} });
+fireDocumentEvent("pointermove", { clientX: 100 });
+fireDocumentEvent("pointerup");
+assert.equal(vm.runInContext("DB.data.settings.navCollapsed", context), true, "dragging the divider to the threshold should collapse to icons");
+assert.equal(vm.runInContext("DB.data.settings.navWidth", context), 300, "collapsing should retain the expanded width for later restore");
+vm.runInContext("toggleNavigationCollapsed()", context);
+assert.equal(vm.runInContext("DB.data.settings.navPosition", context), "left", "collapsing the side panel must not change the saved menu position");
+assert.equal(vm.runInContext("DB.data.settings.navCollapsed", context), false);
+assert.match(vm.runInContext("navHTML()", context), /nav-collapse/);
+vm.runInContext(`setNavigationPosition("bottom"); const collapsed = DB.data.settings.navCollapsed; toggleNavigationCollapsed(); window.__navState = {position:DB.data.settings.navPosition,collapsed:DB.data.settings.navCollapsed,collapsedBefore:collapsed}`, context);
+assert.equal(vm.runInContext("window.__navState.position", context), "bottom");
+assert.equal(vm.runInContext("window.__navState.collapsed", context), vm.runInContext("window.__navState.collapsedBefore", context), "bottom-nav selection must stay independent from sidebar collapse state");
+
 const tasksToSeed = vm.runInContext(`({
   easy: window.LINE_BANKS[9][0],
   hard: window.LINE_BANKS[16][0],
@@ -100,6 +155,7 @@ assert.match(answeredCard, /class="clear-answer"/, "answered task cards should o
 assert.match(filteredStats.html, /Все типы/);
 assert.match(filteredStats.html, /№9/);
 assert.match(filteredStats.html, /№16/);
+assert.match(filteredStats.html, /stats-summary-grid/, "analytics should separate summary progress from the four metric tiles");
 
 vm.runInContext("DB.data.settings.statsLines = [9]; DB.save()", context);
 assert.deepEqual(Array.from(vm.runInContext("selectedStatsLines()", context)), [9], "stats can be filtered to one type");
@@ -224,6 +280,14 @@ assert.match(dictionaryHtml, /№16/);
 assert.match(dictionaryHtml, /Сложные/);
 assert.match(dictionaryHtml, /Легко ошибиться/);
 assert.match(dictionaryHtml, /Правило/);
+const stressDictionaryHtml = vm.runInContext(`(() => {
+  App.state.params = {dictLine:4, dictGroup:"all", dictRule:"", q:""};
+  return Screens.dict();
+})()`, context);
+assert.match(stressDictionaryHtml, /Нормативно/);
+assert.match(stressDictionaryHtml, /В задании было:/);
+assert.match(stressDictionaryHtml, /каталОг/);
+assert.match(stressDictionaryHtml, /катАлог/);
 
 vm.runInContext("toast = function () {}", context);
 context.fetch = async () => ({
@@ -273,7 +337,7 @@ context.fetch = async () => ({
   const desktopProfileHtml = vm.runInContext("Screens.profile()", context);
   assert.match(desktopProfileHtml, /id="desktopUpdateRow"/);
   assert.doesNotMatch(desktopProfileHtml, /id="htmlUpdateRow"|id="androidUpdateRow"/);
-  console.log("PASS: global/selectable stats, timer-off variants, persistent resume, error-only builder, categorized dictionary, and platform-specific update actions.");
+  console.log("PASS: global/selectable stats, timer-off variants, persistent resume, resizable navigation preferences, normalized stress dictionary, error-only builder, and platform-specific update actions.");
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

@@ -17,6 +17,66 @@ function allBankTasks() {
   return found;
 }
 
+function dictionaryTokens(value) {
+  return String(value || "").match(/[А-Яа-яЁё\u0301]+/g) || [];
+}
+function normalizeDictionaryToken(value) {
+  let text = String(value || "");
+  if (text.normalize) text = text.normalize("NFD");
+  text = text.replace(/\u0301/g, "");
+  if (text.normalize) text = text.normalize("NFC");
+  return text.toLowerCase().replace(/ё/g, "е");
+}
+function hasDictionaryStressMark(token) {
+  if (/[\u0301ёЁ]/.test(token)) return true;
+  return Array.from(token).some((letter, index) => index > 0 && /[АЕЁИОУЫЭЮЯ]/.test(letter));
+}
+function findDictionaryStressWord(label, hint) {
+  const sourceWords = dictionaryTokens(label).map(normalizeDictionaryToken).filter(word => word.length > 1);
+  const candidates = dictionaryTokens(hint);
+  let match = "";
+  candidates.forEach(candidate => {
+    if (hasDictionaryStressMark(candidate) && sourceWords.indexOf(normalizeDictionaryToken(candidate)) >= 0) match = candidate;
+  });
+  return match;
+}
+function formatDictionaryStressWord(token) {
+  let text = String(token || "");
+  if (text.normalize) text = text.normalize("NFD");
+  const chars = Array.from(text);
+  let result = "";
+  for (let i = 0; i < chars.length; i++) {
+    const letter = chars[i];
+    if (letter === "\u0301") continue;
+    const hasAcute = chars[i + 1] === "\u0301";
+    const stressed = hasAcute || letter === "ё" || letter === "Ё" || (i > 0 && /[АЕЁИОУЫЭЮЯ]/.test(letter));
+    result += stressed ? letter.toLowerCase().toUpperCase() : letter.toLowerCase();
+    if (hasAcute) {
+      if (i === 0) result += "\u0301";
+      i++;
+    }
+  }
+  return result.normalize ? result.normalize("NFC") : result;
+}
+function replaceDictionaryStressWord(label, sourceToken, correctToken) {
+  let replaced = false;
+  const correct = formatDictionaryStressWord(correctToken);
+  return String(label || "").replace(/[А-Яа-яЁё\u0301]+/g, token => {
+    if (!replaced && normalizeDictionaryToken(token) === normalizeDictionaryToken(sourceToken)) {
+      replaced = true;
+      return correct;
+    }
+    return token;
+  });
+}
+function lineFourRowHasWrongStress(task, row) {
+  const question = String(task.q || "");
+  const answer = String(task.answer || (task.answers && task.answers[0]) || "").replace(/\D/g, "");
+  const isAnswerRow = Array.from(answer).indexOf(String(row.n)) >= 0;
+  if (/допущена ошибка/i.test(question)) return isAnswerRow;
+  if (/верно выделена/i.test(question)) return !isAnswerRow;
+  return false;
+}
 function dictionaryRows() {
   const rows = [];
   allBankTasks().forEach(task => {
@@ -30,22 +90,36 @@ function dictionaryRows() {
     const explanations = {};
     (task.expl || []).forEach(item => { explanations[item.n] = item; });
     (task.rows || []).forEach(row => {
-      const words = row.parts && row.parts.length
+      const explanation = explanations[row.n] || {};
+      const rawLabel = row.label || "";
+      let words = row.parts && row.parts.length
         ? row.parts.map(part => part[0] + "·" + part[1])
-        : [row.label || ""];
+        : [rawLabel];
+      let sourceWords = null;
+      let normalizedStress = false;
+      if (line === 4 && rawLabel) {
+        const stressWord = findDictionaryStressWord(rawLabel, explanation.e || "");
+        if (stressWord) {
+          words = [replaceDictionaryStressWord(rawLabel, stressWord, stressWord)];
+          normalizedStress = true;
+        }
+        if (normalizedStress && lineFourRowHasWrongStress(task, row)) sourceWords = [rawLabel];
+      }
       const full = row.parts && row.parts.length
         ? row.parts.map(part => part[0] + part[1]).join(" ")
-        : (row.label || "");
+        : rawLabel;
       rows.push({
         taskId: task.id,
         line,
         row: row.n,
         level: task.level || 1,
         words,
-        hint: (explanations[row.n] || {}).e || task.solutionIntro || "",
+        sourceWords,
+        normalizedStress,
+        hint: explanation.e || task.solutionIntro || "",
         rules: ruleNames,
         ruleIds,
-        search: `${full} ${ruleNames.join(" ")} ${line} ${task.id}`.toLowerCase()
+        search: `${full} ${words.join(" ")} ${(sourceWords || []).join(" ")} ${ruleNames.join(" ")} ${line} ${task.id}`.toLowerCase()
       });
     });
   });
@@ -388,7 +462,7 @@ navHTML = function () {
     const resume = `<button class="nav-resume" onclick="resumeSession()" aria-label="Продолжить активный вариант">
       <span class="nav-resume-icon">${I.play()}</span><span><b>Продолжить вариант</b><small>${complete} из ${total} заданий · ${active.timeLimit ? "с таймером" : "без таймера"}</small></span>${I.chev()}
     </button>`;
-    html = html.replace('<nav class="nav">', `<nav class="nav">${resume}`);
+    html = html.replace("</nav>", `</nav>${resume}`);
   }
   return html;
 };
@@ -661,7 +735,7 @@ Screens.stats = function () {
       <div class="tiny" style="margin-top:7px;opacity:.9">${data.correct} из ${data.total} заданий решено верно · ${data.attempts} попыток</div>
     </div>
 
-    <div class="stat-grid mt">
+    <div class="stat-grid mt stats-summary-grid">
       <div class="stat"><div class="v" style="color:var(--green)">${data.correct}</div><div class="l">Знаю · верно</div></div>
       <div class="stat"><div class="v" style="color:var(--red)">${data.wrong}</div><div class="l">Подтянуть</div></div>
       <div class="stat"><div class="v">${data.unseen}</div><div class="l">Не решено</div></div>
@@ -738,16 +812,21 @@ Screens.dict = function () {
       <button class="chip ${group === "mistakes" ? "on" : ""}" onclick="setDictFilter('dictGroup','mistakes')">Легко ошибиться · мои ошибки</button>
     </div>
     <div class="tiny muted mt-s" style="padding:0 2px">Сложные — высокий уровень задания. «Легко ошибиться» — строки, где уже была ошибка или понадобилась повторная попытка.</div>
+    ${line === 4 ? `<div class="tiny muted mt-s nav-norm-note">В заданиях №4 иногда специально дано ошибочное ударение. Здесь сверху всегда нормативная форма, а исходное слово из задания подписано отдельно.</div>` : ""}
     <div class="tiny muted mt" style="padding:0 2px">${list.length} совпадений · буква в слове скрыта, подсказка объясняет правило.</div>
     <div class="list mt dict-results">
       ${visible.map(item => {
         const mistake = DB.isMistake(item.taskId) || ((DB.ans(item.taskId) || {}).tries > 1);
         const tags = `${item.level >= 3 ? `<span class="pill red">Сложное</span>` : ""}${mistake ? `<span class="pill amber">Есть ошибка</span>` : ""}`;
         const ruleNames = item.rules.slice(0, 2).join(" · ");
+        const sourceWord = item.sourceWords && item.sourceWords.length
+          ? `<span class="dict-source">В задании было: ${markWord(item.sourceWords.join(", "), q)}</span><br>`
+          : "";
+        const normLabel = item.line === 4 && item.normalizedStress ? `<span class="dict-norm-label">Нормативно</span>` : "";
         return `<button class="dict-row" onclick="openTask(${Number(item.taskId)})">
           <div class="dict-l"><b>№${item.line}</b><small>ряд ${esc(item.row)}</small></div>
-          <div class="grow"><div class="dict-w">${markWord(item.words.join(", "), q)}</div>
-            <div class="dict-r">${esc(item.hint).slice(0, 180)}</div>
+          <div class="grow"><div class="dict-w">${markWord(item.words.join(", "), q)}${normLabel}</div>
+            <div class="dict-r">${sourceWord}${esc(item.hint).slice(0, 180)}</div>
             <div class="dict-meta"><span>${esc(ruleNames || "Без привязки к правилу")}</span>${tags}</div>
           </div><span class="chev" style="margin-left:8px">${I.chev()}</span>
         </button>`;

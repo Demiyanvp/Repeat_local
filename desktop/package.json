@@ -26,7 +26,8 @@
     "files": [
       "main.cjs",
       "preload.cjs",
-      "package.json"
+      "package.json",
+      "icon.ico"
     ],
     "extraResources": [
       {
@@ -39,10 +40,13 @@
       "output": "dist"
     },
     "win": {
+      "icon": "icon.ico",
       "target": ["nsis"],
       "signAndEditExecutable": false
     },
     "nsis": {
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
       "oneClick": false,
       "perMachine": false,
       "allowElevation": true,
