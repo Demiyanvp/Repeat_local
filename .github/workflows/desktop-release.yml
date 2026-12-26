@@ -40,7 +40,11 @@ jobs:
           PY
 
       - name: Build signed Android APK
-        run: ANDROID_SDK="$ANDROID_HOME" ./build/build.sh Repet11.apk
+        run: |
+          sdk_path="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$sdk_path" || { echo "Android SDK path was not configured" >&2; exit 1; }
+          echo "Using Android SDK at $sdk_path"
+          ANDROID_SDK="$sdk_path" ./build/build.sh Repet11.apk
 
       - name: Upload Android APK for release job
         uses: actions/upload-artifact@v7
