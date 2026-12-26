@@ -8,7 +8,10 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const desktopCss = fs.readFileSync(path.join(root, "app/assets/www/desktop-features.css"), "utf8");
 const desktopPackage = JSON.parse(fs.readFileSync(path.join(root, "desktop/package.json"), "utf8"));
+const desktopLock = JSON.parse(fs.readFileSync(path.join(root, "desktop/package-lock.json"), "utf8"));
 const desktopMain = fs.readFileSync(path.join(root, "desktop/main.cjs"), "utf8");
+const androidManifest = fs.readFileSync(path.join(root, "app/AndroidManifest.xml"), "utf8");
+const releaseWorkflow = fs.readFileSync(path.join(root, ".github/workflows/desktop-release.yml"), "utf8");
 assert.match(desktopCss, /html,body\{overflow-x:hidden;overflow-y:auto\}/, "desktop document must remain scrollable with a mouse wheel");
 assert.match(desktopCss, /text-overflow:ellipsis/, "narrow side navigation labels should truncate with an ellipsis");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-item \.nav-label\{display:none\}/, "collapsed side navigation should show icons only");
@@ -19,6 +22,14 @@ assert.equal(desktopPackage.build.nsis.uninstallerIcon, "icon.ico");
 assert(desktopPackage.build.files.includes("icon.ico"), "runtime icon must be packaged with Electron");
 assert(fs.existsSync(path.join(root, "desktop/icon.ico")), "Windows icon asset should exist");
 assert.match(desktopMain, /icon: path\.join\(__dirname, "icon\.ico"\)/, "Electron window should use the application icon");
+assert.equal(desktopLock.version, desktopPackage.version);
+assert.equal(desktopLock.packages[""].version, desktopPackage.version);
+assert.match(releaseWorkflow, /build-android:[\s\S]*?runs-on: ubuntu-latest/);
+assert.match(releaseWorkflow, /\.\/build\/build\.sh Repet11\.apk/);
+assert.match(releaseWorkflow, /actions\/download-artifact@v4/);
+const androidVersionName = (androidManifest.match(/android:versionName="([^"]+)"/) || [])[1];
+const androidVersionCode = Number((androidManifest.match(/android:versionCode="(\d+)"/) || [])[1]);
+assert.ok(Number.isInteger(androidVersionCode) && androidVersionCode > 0, "Android versionCode should be a positive integer");
 const storage = {};
 const classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
 const documentListeners = Object.create(null);
@@ -49,6 +60,9 @@ const context = {
 context.window = context;
 vm.createContext(context);
 
+assert.match(releaseWorkflow, /android_version=.*AndroidManifest\.xml/);
+assert.match(releaseWorkflow, /lock_version=.*package-lock\.json/);
+
 for (const file of [
   "app/assets/www/data.js",
   "app/assets/www/tasks2.js",
@@ -68,6 +82,8 @@ for (const file of [
 ]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
 }
+assert.equal(context.APP_VERSION, desktopPackage.version, "Web and desktop versions should be released together");
+assert.equal(androidVersionName, desktopPackage.version, "Android and desktop versions should be released together");
 
 vm.runInContext(`
   DB.reset();

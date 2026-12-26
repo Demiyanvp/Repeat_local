@@ -80,7 +80,7 @@ Android открывает страницу GitHub Releases во внешнем 
 
 - Версия веб-приложения находится в `app/assets/www/data.js` (`APP_VERSION`). Версия Windows — в `desktop/package.json` и `desktop/package-lock.json`. Android-версия и `versionCode` — отдельно в `app/AndroidManifest.xml`.
 - [`.github/workflows/desktop-release.yml`](.github/workflows/desktop-release.yml) запускает Windows-сборку на ветках `arena/**`, тегах `v*` и вручную. Для тега workflow проверяет совпадение `vX.Y.Z` с версией desktop и `APP_VERSION`.
-- На теге workflow создаёт публичный GitHub Release и прикрепляет Windows Setup, `.blockmap`, `latest.yml`, а также **уже существующие корневые** `Repet11.apk` и `Repet11.html`. APK SDK-сборка в workflow не выполняется. Перед публикацией проверьте, что обе корневые сборки обновлены и соответствуют ожидаемым версиям; `build/Repet11.apk` и `Repet11.apk` — разные пути.
+- Workflow `.github/workflows/desktop-release.yml` на Ubuntu делает полную Android SDK-сборку с манифестом/версией из исходников и загружает APK как артефакт; Windows job собирает `.exe`, скачивает этот APK для публикации и на теге создаёт GitHub Release с `.exe`, `.blockmap`, `latest.yml`, `Repet11.apk` и корневым `Repet11.html`. Для релиза регенерируйте `Repet11.html`; локальный `build/build_web_apk.sh` сохраняет Android-версию базовой APK и не является релизной сборкой.
 - Windows auto-updater использует `latest.yml`; standalone HTML проверяет GitHub Latest Release через API и предлагает открыть релиз; Android открывает ту же страницу снаружи.
 - Отправка тега `v*` публикует публичный релиз. Не создавайте/не отправляйте релизный тег и не меняйте опубликованный релиз, если задача пользователя явно этого не требует.
 

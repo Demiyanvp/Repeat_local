@@ -12,7 +12,46 @@ permissions:
   contents: write
 
 jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Restore the existing APK signing key
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile("repet11_v1.5_1825.zip") as archive:
+              Path("build/release.keystore").write_bytes(archive.read("build/release.keystore"))
+          PY
+
+      - name: Build signed Android APK
+        run: ANDROID_SDK="$ANDROID_HOME" ./build/build.sh Repet11.apk
+
+      - name: Upload Android APK for release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: Repet11-Android-APK
+          path: build/Repet11.apk
+          if-no-files-found: error
+          retention-days: 14
+
   build-and-release:
+    needs: build-android
     runs-on: windows-latest
     steps:
       - name: Check out tagged or selected branch
@@ -27,20 +66,24 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
 
-      - name: Verify tag matches desktop version
+      - name: Verify release tag matches all application versions
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
           version="$(node -p "require('./desktop/package.json').version")"
+          lock_version="$(node -p "require('./desktop/package-lock.json').version")"
           web_version="$(node -e 'const s=require("fs").readFileSync("app/assets/www/data.js","utf8"); const m=s.match(/APP_VERSION = "([^"]+)"/); if (!m) process.exit(1); console.log(m[1]);')"
-          test "$GITHUB_REF_NAME" = "v${version}" || {
-            echo "Expected desktop tag v${version}, got ${GITHUB_REF_NAME}" >&2
+          android_version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)"
+          test "$version" = "$lock_version" || {
+            echo "desktop/package.json (${version}) does not match package-lock.json (${lock_version})" >&2
             exit 1
           }
-          test "$GITHUB_REF_NAME" = "v${web_version}" || {
-            echo "Expected web app tag v${web_version}, got ${GITHUB_REF_NAME}" >&2
-            exit 1
-          }
+          for app_version in "$version" "$web_version" "$android_version"; do
+            test "$GITHUB_REF_NAME" = "v${app_version}" || {
+              echo "Expected tag v${app_version}, got ${GITHUB_REF_NAME}" >&2
+              exit 1
+            }
+          done
 
       - name: Install desktop dependencies
         working-directory: desktop
@@ -49,6 +92,16 @@ jobs:
       - name: Build Windows installer and update manifest
         working-directory: desktop
         run: npm run dist:win
+
+      - name: Download the full SDK-built Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Repet11-Android-APK
+          path: release-assets
+
+      - name: Stage the version-matched APK for release
+        shell: bash
+        run: cp release-assets/Repet11.apk Repet11.apk
 
       - name: Publish GitHub release for the updater
         if: startsWith(github.ref, 'refs/tags/v')
