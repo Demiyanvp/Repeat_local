@@ -443,11 +443,11 @@ Screens.home = function () {
     </div>
 
     <div class="sect"><div class="t">Задания по уровню</div><a class="a" onclick="goTab('tasks')">все →</a></div>
-    <div class="hscroll">
+    <div class="hscroll level-cards">
       ${[1, 2, 3].map(l => {
         const arr = TASKS.filter(t => t.level === l);
         const done = arr.filter(t => (DB.ans(t.id) || {}).correct).length;
-        return `<button class="card tap" style="padding:13px 14px;min-width:132px;text-align:left" onclick="startTrain('level',{level:${l}})">
+        return `<button class="card tap level-card" onclick="startTrain('level',{level:${l}})">
           <div class="row tight"><span class="pill ${LEVELS[l].c}">${LEVELS[l].t}</span></div>
           <div class="bold mt-s" style="font-size:19px;letter-spacing:-.4px">${done}<span class="muted" style="font-size:13px;font-weight:600"> / ${arr.length}</span></div>
           <div class="tiny muted">решено верно</div>

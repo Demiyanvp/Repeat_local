@@ -14,6 +14,7 @@ const androidManifest = fs.readFileSync(path.join(root, "app/AndroidManifest.xml
 const releaseWorkflow = fs.readFileSync(path.join(root, ".github/workflows/desktop-release.yml"), "utf8");
 assert.match(desktopCss, /\.screen\{height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto/, "desktop screen must have an explicit wheel-scroll container");
 assert.match(desktopCss, /\.content > \.hero,.content > \.card,.content > \.list:not\(\.stats-line-list\):not\(\.dict-results\),.content > \.variant-summary\{max-width:100%\}/, "wide desktop cards should use the full content width");
+assert.match(desktopCss, /\.level-cards\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:12px;overflow:visible;margin:0;padding:0\}/, "desktop level cards should expand into three equal full-width columns");
 assert.match(desktopCss, /text-overflow:ellipsis/, "narrow side navigation labels should truncate with an ellipsis");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-item \.nav-label\{display:none\}/, "collapsed side navigation should show icons only");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-resume > span:not\(\.nav-resume-icon\)/, "collapsed-side resume card should keep only its icon");
@@ -104,6 +105,9 @@ vm.runInContext(`
   };
   render = function () {};
 `, context);
+const homeHtml = vm.runInContext("Screens.home()", context);
+assert.match(homeHtml, /class="hscroll level-cards"/);
+assert.equal((homeHtml.match(/class="card tap level-card"/g) || []).length, 3, "home screen should render all three level cards in the responsive grid");
 
 const bankSummary = vm.runInContext(`({
   lines: window.readyLines().slice(),
@@ -362,7 +366,7 @@ context.fetch = async () => ({
   const desktopProfileHtml = vm.runInContext("Screens.profile()", context);
   assert.match(desktopProfileHtml, /id="desktopUpdateRow"/);
   assert.doesNotMatch(desktopProfileHtml, /id="htmlUpdateRow"|id="androidUpdateRow"/);
-  console.log("PASS: global/selectable stats, timer-off variants, persistent resume, resizable navigation, desktop wheel scrolling, taskbar icon configuration, normalized stress dictionary, and update actions.");
+  console.log("PASS: global/selectable stats, timer-off variants, persistent resume, resizable navigation, desktop wheel scrolling, full-width level cards, taskbar icon configuration, normalized stress dictionary, and update actions.");
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

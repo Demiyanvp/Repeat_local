@@ -1154,6 +1154,13 @@ body.nav-left .nav-resize-handle:hover::after,body.nav-left .nav-resize-handle:f
   .nav-position-head{align-items:flex-start}
 }
 
+.level-card{min-width:132px;padding:13px 14px;text-align:left}
+@media (min-width:900px){
+  .level-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0}
+  .level-cards > *{width:100%;min-width:0;flex:none}
+  .level-cards > * + *{margin-left:0}
+}
+
 </style>
 <script>
 /* фон до загрузки темы: берём сохранённую тему, иначе светлый фон приложения —
@@ -1192,7 +1199,7 @@ body.nav-left .nav-resize-handle:hover::after,body.nav-left .nav-resize-handle:f
    Формат: rows -> parts (части слова вокруг пропуска), answer, expl
    Уровни: 1 лёгкое, 2 среднее, 3 сложное
    ============================================================ */
-window.APP_VERSION = "1.6.3";
+window.APP_VERSION = "1.6.4";
 
 window.LINES = [
   { id: 9,  name: "Правописание корней", count: 0, ready: false },
@@ -79860,11 +79867,11 @@ Screens.home = function () {
     </div>
 
     <div class="sect"><div class="t">Задания по уровню</div><a class="a" onclick="goTab('tasks')">все →</a></div>
-    <div class="hscroll">
+    <div class="hscroll level-cards">
       ${[1, 2, 3].map(l => {
         const arr = TASKS.filter(t => t.level === l);
         const done = arr.filter(t => (DB.ans(t.id) || {}).correct).length;
-        return `<button class="card tap" style="padding:13px 14px;min-width:132px;text-align:left" onclick="startTrain('level',{level:${l}})">
+        return `<button class="card tap level-card" onclick="startTrain('level',{level:${l}})">
           <div class="row tight"><span class="pill ${LEVELS[l].c}">${LEVELS[l].t}</span></div>
           <div class="bold mt-s" style="font-size:19px;letter-spacing:-.4px">${done}<span class="muted" style="font-size:13px;font-weight:600"> / ${arr.length}</span></div>
           <div class="tiny muted">решено верно</div>
