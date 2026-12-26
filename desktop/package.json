@@ -1,6 +1,6 @@
 {
   "name": "repet11-desktop",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "Репет 11 — офлайн-тренажёр ЕГЭ по русскому языку для Windows",
   "author": "Demiyanvp",
   "license": "UNLICENSED",
@@ -42,7 +42,7 @@
     "win": {
       "icon": "icon.ico",
       "target": ["nsis"],
-      "signAndEditExecutable": false
+      "signAndEditExecutable": true
     },
     "nsis": {
       "installerIcon": "icon.ico",

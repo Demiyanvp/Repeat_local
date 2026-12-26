@@ -12,16 +12,18 @@ const desktopLock = JSON.parse(fs.readFileSync(path.join(root, "desktop/package-
 const desktopMain = fs.readFileSync(path.join(root, "desktop/main.cjs"), "utf8");
 const androidManifest = fs.readFileSync(path.join(root, "app/AndroidManifest.xml"), "utf8");
 const releaseWorkflow = fs.readFileSync(path.join(root, ".github/workflows/desktop-release.yml"), "utf8");
-assert.match(desktopCss, /html,body\{overflow-x:hidden;overflow-y:auto\}/, "desktop document must remain scrollable with a mouse wheel");
+assert.match(desktopCss, /\.screen\{height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto/, "desktop screen must have an explicit wheel-scroll container");
 assert.match(desktopCss, /text-overflow:ellipsis/, "narrow side navigation labels should truncate with an ellipsis");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-item \.nav-label\{display:none\}/, "collapsed side navigation should show icons only");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-resume > span:not\(\.nav-resume-icon\)/, "collapsed-side resume card should keep only its icon");
 assert.equal(desktopPackage.build.win.icon, "icon.ico");
+assert.equal(desktopPackage.build.win.signAndEditExecutable, true, "Windows executable resources must be edited so the taskbar uses the app icon");
 assert.equal(desktopPackage.build.nsis.installerIcon, "icon.ico");
 assert.equal(desktopPackage.build.nsis.uninstallerIcon, "icon.ico");
 assert(desktopPackage.build.files.includes("icon.ico"), "runtime icon must be packaged with Electron");
 assert(fs.existsSync(path.join(root, "desktop/icon.ico")), "Windows icon asset should exist");
 assert.match(desktopMain, /icon: path\.join\(__dirname, "icon\.ico"\)/, "Electron window should use the application icon");
+assert.match(desktopMain, /setAppUserModelId\("ru\.repet11\.desktop"\)/, "Windows taskbar grouping should use the app identity");
 assert.equal(desktopLock.version, desktopPackage.version);
 assert.equal(desktopLock.packages[""].version, desktopPackage.version);
 assert.match(releaseWorkflow, /build-android:[\s\S]*?runs-on: ubuntu-latest/);
@@ -33,8 +35,9 @@ assert.ok(Number.isInteger(androidVersionCode) && androidVersionCode > 0, "Andro
 const storage = {};
 const classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
 const documentListeners = Object.create(null);
+const desktopScroller = { scrollTop: 0 };
 const document = {
-  querySelector: () => null,
+  querySelector: selector => selector === "#app > .screen" ? desktopScroller : null,
   querySelectorAll: () => [],
   getElementById: () => null,
   addEventListener(type, listener) {
@@ -52,6 +55,7 @@ const context = {
     removeItem: key => { delete storage[key]; }
   },
   navigator: {},
+  matchMedia: query => ({ matches: query === "(min-width: 900px)" }),
   scrollTo() {}, addEventListener() {},
   setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {},
   confirm: () => true, alert() {},
@@ -82,6 +86,10 @@ for (const file of [
 ]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
 }
+vm.runInContext("scrollPageTo(240)", context);
+assert.equal(desktopScroller.scrollTop, 240, "desktop navigation/reset logic should scroll the explicit screen container");
+assert.equal(vm.runInContext("pageScrollTop()", context), 240, "desktop scroll-position restoration should read the screen container");
+vm.runInContext("scrollPageTo(0)", context);
 assert.equal(context.APP_VERSION, desktopPackage.version, "Web and desktop versions should be released together");
 assert.equal(androidVersionName, desktopPackage.version, "Android and desktop versions should be released together");
 
@@ -353,7 +361,7 @@ context.fetch = async () => ({
   const desktopProfileHtml = vm.runInContext("Screens.profile()", context);
   assert.match(desktopProfileHtml, /id="desktopUpdateRow"/);
   assert.doesNotMatch(desktopProfileHtml, /id="htmlUpdateRow"|id="androidUpdateRow"/);
-  console.log("PASS: global/selectable stats, timer-off variants, persistent resume, resizable navigation preferences, normalized stress dictionary, error-only builder, and platform-specific update actions.");
+  console.log("PASS: global/selectable stats, timer-off variants, persistent resume, resizable navigation, desktop wheel scrolling, taskbar icon configuration, normalized stress dictionary, and update actions.");
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

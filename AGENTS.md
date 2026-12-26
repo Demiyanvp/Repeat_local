@@ -62,7 +62,7 @@ Android открывает страницу GitHub Releases во внешнем 
 | `desktop/main.cjs` | Создание Electron-окна, безопасное открытие внешних ссылок, работа `electron-updater`, проверки и установка обновлений. Пользовательский профиль находится отдельно от приложения в `%APPDATA%\Repet11`. |
 | `desktop/preload.cjs` | Ограниченный IPC-мост между веб-интерфейсом и Electron. |
 | `desktop/package.json`, `desktop/package-lock.json` | Версия, зависимости, команды Electron и настройки установщика/публикации. Windows-сборка использует `desktop/icon.ico`; поддерживайте версию lock-файла в синхронном состоянии с `package.json`. |
-| `desktop/icon.ico` | Многоразмерная Windows-иконка программы и установщика; для окна Electron она также передаётся в `BrowserWindow`. Основана на launcher-иконке Android. |
+| `desktop/icon.ico` | Многоразмерная Windows-иконка программы и установщика; для окна Electron передаётся в `BrowserWindow`, а для панели задач встраивается в `.exe` (не отключайте `win.signAndEditExecutable`). Основана на launcher-иконке Android. |
 | `desktop/prepare-web.cjs` | Копирует канонический `app/assets/www/` в `desktop/web/`. Каталог `desktop/web/` генерируется и игнорируется Git — не редактируйте его вручную. |
 | `desktop/README.md` | Подробная инструкция по Windows-сборке и обновлениям. |
 

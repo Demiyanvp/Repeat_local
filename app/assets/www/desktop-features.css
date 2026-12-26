@@ -147,9 +147,12 @@ body.nav-left .content{padding-bottom:calc(22px + var(--safe-b))}
 body.nav-left .content.no-nav{padding-bottom:calc(18px + var(--safe-b))}
 body.nav-left.has-active-session .content{padding-bottom:36px}
 
-/* Keep desktop pages in the document scroll area so a mouse wheel works naturally. */
+/* Use an explicit viewport-height scroll area on desktop/Electron so mouse-wheel input has a real page scroller. */
 @media (min-width:900px){
-  html,body{overflow-x:hidden;overflow-y:auto}
+  html,body{height:100%;min-height:0;overflow:hidden}
+  body.nav-left{overflow:hidden}
+  #app{height:100vh;height:100dvh;min-height:0}
+  .screen{height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
   body.nav-bottom{--nav-h:62px}
   body.nav-bottom #app{margin-left:0}
   body.nav-bottom .content:not(.no-nav){padding-bottom:calc(var(--nav-h) + 26px + var(--safe-b))}

@@ -407,7 +407,7 @@ function resumeVariant() {
   App.state.screen = "solve";
   App.state.tab = App.state.tab || "home";
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
 function resumeSession() { resumeVariant(); }
 

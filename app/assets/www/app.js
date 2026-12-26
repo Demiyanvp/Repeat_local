@@ -13,6 +13,20 @@ const App = {
 };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+function desktopScrollContainer() {
+  if (!window.matchMedia || !window.matchMedia("(min-width: 900px)").matches) return null;
+  return document.querySelector("#app > .screen");
+}
+function pageScrollTop() {
+  const scroller = desktopScrollContainer();
+  return scroller ? scroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0);
+}
+function scrollPageTo(y) {
+  const top = Math.max(0, Number(y) || 0);
+  const scroller = desktopScrollContainer();
+  if (scroller) scroller.scrollTop = top;
+  else window.scrollTo(0, top);
+}
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /* ---------------- иконки (inline SVG, без внешних файлов) ---------------- */
@@ -177,7 +191,7 @@ function go(screen, params, replace) {
   App.state.screen = screen;
   App.state.params = params || {};
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
   try { document.body.scrollTop = 0; } catch (e) {}
 }
 function goTab(tab) {
@@ -186,11 +200,11 @@ function goTab(tab) {
   App.state.tab = tab;
   App.state.params = {};
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
 function back() {
   const h = App.state.history.pop();
-  if (h) { App.state.screen = h.screen; App.state.params = h.params || {}; render(); window.scrollTo(0, 0); return true; }
+  if (h) { App.state.screen = h.screen; App.state.params = h.params || {}; render(); scrollPageTo(0); return true; }
   return false;
 }
 window.__androidBack = function () {
@@ -947,7 +961,7 @@ function submitAnswer() {
   DB.touchStreak();
   haptic(good ? [14] : [20, 60, 20]);
   render(true);
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
   const card = $(".content"); if (card) card.scrollTop = 0;
 }
 function retryTask() {
@@ -978,7 +992,7 @@ function nextTask() {
   }
   App.state.params = { state: "input", input: "" };
   render(true);
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
 function finishSession() {
   const res = Session.results || {};
@@ -1151,7 +1165,7 @@ function openTheory(id, line) {
   render();
   setTimeout(() => {
     const el = document.getElementById("acc-" + id);
-    if (el) { el.classList.add("open"); const y = el.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo(0, y); }
+    if (el) { el.classList.add("open"); const y = el.getBoundingClientRect().top + pageScrollTop() - 70; scrollPageTo(y); }
   }, 60);
 }
 
@@ -1345,19 +1359,19 @@ function sheetHTML(kind) {
   }
   return "";
 }
-function jumpTo(i) { Session.idx = i; App.state.params = { state: "input", input: "" }; closeSheet(); render(true); window.scrollTo(0, 0); }
+function jumpTo(i) { Session.idx = i; App.state.params = { state: "input", input: "" }; closeSheet(); render(true); scrollPageTo(0); }
 
 /* ---------------- рендер ---------------- */
 function render(keepScroll) {
   if (typeof applyNavigationLayout === "function") applyNavigationLayout();
-  const y = window.scrollY;
+  const y = pageScrollTop();
   const app = $("#app");
   const fn = Screens[App.state.screen] || Screens.home;
   const isTab = ["home", "tasks", "theory", "stats", "profile"].indexOf(App.state.screen) >= 0;
   if (isTab) App.state.tab = App.state.screen;
   app.innerHTML = `<div class="screen">${fn()}</div>`;
   if (!isTab) App.state.tab = App.state.tab || "home";
-  if (keepScroll) window.scrollTo(0, y);
+  if (keepScroll) scrollPageTo(y);
   // таймер мини-экзамена
   clearInterval(App.state.timer);
   if (App.state.screen === "solve" && Session && Session.exam) {
@@ -1662,7 +1676,7 @@ function cardMove(direction) {
   }
   CardsSession.flipped = false;
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
 function cardsDone() {
   const total = CardsSession.deck.length;

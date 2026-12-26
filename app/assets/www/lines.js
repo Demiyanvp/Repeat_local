@@ -117,7 +117,7 @@
     try { if (typeof persistActiveVariantSession === "function") persistActiveVariantSession(); } catch (e) {}
     App.state.screen = "home"; App.state.tab = "home"; App.state.params = {};
     render(true);
-    window.scrollTo(0, 0);
+    scrollPageTo(0);
     haptic(12);
     toast("Открыто задание №" + n + " · " + window.META.topic);
   };

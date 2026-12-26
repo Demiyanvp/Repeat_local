@@ -224,7 +224,7 @@ submitAnswer = function () {
     haptic(good ? [14] : [20, 60, 20]);
     if (typeof checkAchs === "function") checkAchs();
     render(true);
-    window.scrollTo(0, 0);
+    scrollPageTo(0);
     return;
   }
   _submitV6();
@@ -323,5 +323,5 @@ function showOnboard() {
   App.state.screen = "onboard";
   App.state.params = { i: 0 };
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
