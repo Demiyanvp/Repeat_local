@@ -59,7 +59,7 @@ body.has-active-session .content{padding-bottom:calc(var(--nav-h) + 100px + var(
   .dict-row:last-child{border-bottom:1px solid var(--line-2)}
   .variant-lines{max-width:960px}
   .variant-line{min-height:68px}
-  .content > .hero,.content > .card,.content > .list:not(.stats-line-list):not(.dict-results),.content > .variant-summary{max-width:1080px}
+  .content > .hero,.content > .card,.content > .list:not(.stats-line-list):not(.dict-results),.content > .variant-summary{max-width:100%}
 }
 @media (min-width:1280px){
   #app{margin-left:244px}

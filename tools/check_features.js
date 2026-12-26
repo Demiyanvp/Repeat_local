@@ -13,6 +13,7 @@ const desktopMain = fs.readFileSync(path.join(root, "desktop/main.cjs"), "utf8")
 const androidManifest = fs.readFileSync(path.join(root, "app/AndroidManifest.xml"), "utf8");
 const releaseWorkflow = fs.readFileSync(path.join(root, ".github/workflows/desktop-release.yml"), "utf8");
 assert.match(desktopCss, /\.screen\{height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto/, "desktop screen must have an explicit wheel-scroll container");
+assert.match(desktopCss, /\.content > \.hero,.content > \.card,.content > \.list:not\(\.stats-line-list\):not\(\.dict-results\),.content > \.variant-summary\{max-width:100%\}/, "wide desktop cards should use the full content width");
 assert.match(desktopCss, /text-overflow:ellipsis/, "narrow side navigation labels should truncate with an ellipsis");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-item \.nav-label\{display:none\}/, "collapsed side navigation should show icons only");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-resume > span:not\(\.nav-resume-icon\)/, "collapsed-side resume card should keep only its icon");
