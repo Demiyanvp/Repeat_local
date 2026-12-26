@@ -15,6 +15,7 @@ const releaseWorkflow = fs.readFileSync(path.join(root, ".github/workflows/deskt
 assert.match(desktopCss, /\.screen\{height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto/, "desktop screen must have an explicit wheel-scroll container");
 assert.match(desktopCss, /\.content > \.hero,.content > \.card,.content > \.list:not\(\.stats-line-list\):not\(\.dict-results\),.content > \.variant-summary\{max-width:100%\}/, "wide desktop cards should use the full content width");
 assert.match(desktopCss, /\.level-cards\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:12px;overflow:visible;margin:0;padding:0\}/, "desktop level cards should expand into three equal full-width columns");
+assert.match(desktopCss, /\.level-cards > \.level-card\{margin-top:0\}/, "level cards should reset the generic stacked-card top margin so all three align");
 assert.match(desktopCss, /text-overflow:ellipsis/, "narrow side navigation labels should truncate with an ellipsis");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-item \.nav-label\{display:none\}/, "collapsed side navigation should show icons only");
 assert.match(desktopCss, /body\.nav-left\.nav-collapsed \.nav-resume > span:not\(\.nav-resume-icon\)/, "collapsed-side resume card should keep only its icon");

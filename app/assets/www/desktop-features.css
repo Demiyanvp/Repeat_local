@@ -180,6 +180,7 @@ body.nav-left .nav-resize-handle:hover::after,body.nav-left .nav-resize-handle:f
 }
 
 .level-card{min-width:132px;padding:13px 14px;text-align:left}
+.level-cards > .level-card{margin-top:0}
 @media (min-width:900px){
   .level-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0}
   .level-cards > *{width:100%;min-width:0;flex:none}
