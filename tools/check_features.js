@@ -26,7 +26,7 @@ assert.equal(desktopLock.version, desktopPackage.version);
 assert.equal(desktopLock.packages[""].version, desktopPackage.version);
 assert.match(releaseWorkflow, /build-android:[\s\S]*?runs-on: ubuntu-latest/);
 assert.match(releaseWorkflow, /\.\/build\/build\.sh Repet11\.apk/);
-assert.match(releaseWorkflow, /actions\/download-artifact@v4/);
+assert.match(releaseWorkflow, /actions\/download-artifact@v8/);
 const androidVersionName = (androidManifest.match(/android:versionName="([^"]+)"/) || [])[1];
 const androidVersionCode = Number((androidManifest.match(/android:versionCode="(\d+)"/) || [])[1]);
 assert.ok(Number.isInteger(androidVersionCode) && androidVersionCode > 0, "Android versionCode should be a positive integer");

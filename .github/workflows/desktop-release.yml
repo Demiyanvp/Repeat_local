@@ -16,16 +16,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
@@ -43,7 +43,7 @@ jobs:
         run: ANDROID_SDK="$ANDROID_HOME" ./build/build.sh Repet11.apk
 
       - name: Upload Android APK for release job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Repet11-Android-APK
           path: build/Repet11.apk
@@ -55,12 +55,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out tagged or selected branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -94,7 +94,7 @@ jobs:
         run: npm run dist:win
 
       - name: Download the full SDK-built Android APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: Repet11-Android-APK
           path: release-assets
@@ -123,7 +123,7 @@ jobs:
 
       - name: Attach Windows installer to this workflow run
         if: github.ref_type == 'branch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Repet11-Windows-Setup-${{ github.run_number }}
           path: |
