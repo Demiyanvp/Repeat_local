@@ -294,7 +294,7 @@ function navigationSettingsHTML() {
   return `<div class="list-row nav-position-row">
     <div class="nav-position-head">
       <div class="icon-tile gray">${I.layers()}</div>
-      <div class="grow"><div class="lr-t">Положение меню</div><div class="lr-s">Для больших экранов и планшетов рекомендуем нижнее меню. Выбор не зависит от сворачивания боковой панели.</div></div>
+      <div class="grow"><div class="lr-t">Положение меню</div><div class="lr-s">Для больших экранов и планшетов рекомендуем левое меню. Выбор не зависит от сворачивания боковой панели.</div></div>
     </div>
     <div class="nav-position-options" role="radiogroup" aria-label="Положение меню">
       <button type="button" class="nav-position-option ${position === "left" ? "on" : ""}" role="radio" aria-checked="${position === "left"}" onclick="setNavigationPosition('left')">Слева</button>

@@ -138,7 +138,7 @@ assert.equal(vm.runInContext("formatDictionaryStressWord('о́тзыв')", conte
 
 const navigationProfile = vm.runInContext("Screens.profile()", context);
 assert.match(navigationProfile, /Положение меню/);
-assert.match(navigationProfile, /больших экранов и планшетов рекомендуем нижнее меню/);
+assert.match(navigationProfile, /больших экранов и планшетов рекомендуем левое меню/);
 vm.runInContext(`DB.data.settings.navPosition = "left"; DB.data.settings.navCollapsed = false; DB.data.settings.navWidth = 244`, context);
 const resizeHandle = { closest(selector) { return selector === ".nav-resize-handle" ? this : null; } };
 const fireDocumentEvent = (type, event) => (documentListeners[type] || []).forEach(listener => listener(event || {}));
