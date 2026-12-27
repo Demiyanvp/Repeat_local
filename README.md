@@ -10,7 +10,7 @@
 
 **Предпросмотр:** `python3 build/make_preview.py` собирает автономный файл в `build/preview.html`; чтобы пересобрать HTML-файл в корне, используйте `REPET_PREVIEW_OUT=Repet11.html python3 build/make_preview.py`.
 
-**Версия для Windows:** сборка и подробности — в [`desktop/README.md`](desktop/README.md). После установки проверка выполняется при запуске и вручную в «Ещё → Обновление приложения». Workflow по тегу вида `v1.6.5` создаёт GitHub Release с Windows-установщиком, полноценно собранным APK и `Repet11.html`; сохранённые данные находятся в `%APPDATA%\Repet11` и не удаляются установщиком.
+**Версия для Windows:** сборка и подробности — в [`desktop/README.md`](desktop/README.md). После установки проверка выполняется при запуске и вручную в «Ещё → Обновление приложения». Workflow по тегу вида `v1.6.6` создаёт GitHub Release с Windows-установщиком, полноценно собранным APK и `Repet11.html`; сохранённые данные находятся в `%APPDATA%\Repet11` и не удаляются установщиком.
 
 ## Возможности
 
@@ -58,9 +58,9 @@
 ## Технические детали
 
 - `app/` — Android-оболочка и веб-исходники. В `app/assets/www/` находятся банки заданий (`data.js`, `tasks2.js`, `tasks_ege11.js`, `tasks_line12.js`, `tasks_extra.js`, `tasks_extra_authored.js`, `tasks_line16.js`, `tasks_imported_fipi.js`, `tasks_imported_fipi_16.js`), теория и интерфейс. Импортёры `tools/import_repetai_ege.py` и `tools/import_repetai_ege_16.py` формируют JS-банки из исходных JSONL.
-- Android-метаданные в `app/AndroidManifest.xml`: `versionCode=14`, `versionName=1.6.5`; нативная оболочка использует WebView и JavaScript-мост (`Native.share`, `Native.setTheme`, `Native.vibrate`, `Native.deviceInfo`) и не запрашивает разрешение на интернет (`minSdk 24`, `targetSdk 34`).
+- Android-метаданные в `app/AndroidManifest.xml`: `versionCode=15`, `versionName=1.6.6`; нативная оболочка использует WebView и JavaScript-мост (`Native.share`, `Native.setTheme`, `Native.vibrate`, `Native.deviceInfo`) и не запрашивает разрешение на интернет (`minSdk 24`, `targetSdk 34`).
 - Полная APK-сборка без Gradle: `build/build.sh` (aapt2 → javac → d8 → zipalign → apksigner). SDK по умолчанию ожидается в `/tmp/tools/android-sdk/sdk`; путь можно задать через `ANDROID_SDK`. `build/get_sdk.sh` подготавливает SDK; затем запускайте `./build/build.sh`.
-- Для локальной быстрой проверки только HTML/CSS/JS работает `./build/build_web_apk.sh`: он заменяет `assets/www` в базовой APK из архива, сохраняет оболочку и подписывает результат npm-пакетом `apk_sign_ts`; SDK не нужен, требуется Node.js 18+ и npm. Результат — `Repet11.apk` в корне. Эта сборка намеренно сохраняет манифест базы (Android 1.5 / `versionCode 8`), поэтому не подходит для выпуска обновления пользователям с более новой APK. Полная сборка `./build/build.sh` использует `app/AndroidManifest.xml` (сейчас `versionCode=14`, `versionName=1.6.5`) и создаёт `build/Repet11.apk`; релизный workflow выполняет именно её для APK в GitHub Release.
+- Для локальной быстрой проверки только HTML/CSS/JS работает `./build/build_web_apk.sh`: он заменяет `assets/www` в базовой APK из архива, сохраняет оболочку и подписывает результат npm-пакетом `apk_sign_ts`; SDK не нужен, требуется Node.js 18+ и npm. Результат — `Repet11.apk` в корне. Эта сборка намеренно сохраняет манифест базы (Android 1.5 / `versionCode 8`), поэтому не подходит для выпуска обновления пользователям с более новой APK. Полная сборка `./build/build.sh` использует `app/AndroidManifest.xml` (сейчас `versionCode=15`, `versionName=1.6.6`) и создаёт `build/Repet11.apk`; релизный workflow выполняет именно её для APK в GitHub Release.
 - Быстрая web-сборка использует ключ из исходного архива; он не является секретным production-ключом и не подходит для публикации в магазине.
 - `build/make_preview.py` создаёт автономный `build/preview.html`; `tools/preview.py`, `tools/check_v6.py` и `tools/check_lines.py` запускают браузерные проверки и сохраняют скриншоты в `build/screenshots/`. Для них нужны Python Playwright и Chromium.
 
