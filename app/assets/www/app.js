@@ -13,6 +13,20 @@ const App = {
 };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+function desktopScrollContainer() {
+  if (!window.matchMedia || !window.matchMedia("(min-width: 900px)").matches) return null;
+  return document.querySelector("#app > .screen");
+}
+function pageScrollTop() {
+  const scroller = desktopScrollContainer();
+  return scroller ? scroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0);
+}
+function scrollPageTo(y) {
+  const top = Math.max(0, Number(y) || 0);
+  const scroller = desktopScrollContainer();
+  if (scroller) scroller.scrollTop = top;
+  else window.scrollTo(0, top);
+}
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /* ---------------- иконки (inline SVG, без внешних файлов) ---------------- */
@@ -155,6 +169,19 @@ function fmtTime(s) {
 function normAnswer(s) {
   return String(s || "").toUpperCase().replace(/[\s,.;:]/g, "").split("").sort();
 }
+function answerSlotCount(t) {
+  const rows = t && Array.isArray(t.rows) ? t.rows : [];
+  const largest = rows.reduce((max, row) => Math.max(max, Number(row.n) || 0), 0);
+  return Math.max(1, Math.min(8, largest || 5));
+}
+function taskSourceHTML(t) {
+  const source = esc(t && t.source ? t.source : "не указан");
+  const url = String((t && t.sourceUrl) || "");
+  if (/^https:\/\/repet\.ai\/tests\/ege\/russian\/\d+$/.test(url)) {
+    return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${source} · открыть оригинал</a>`;
+  }
+  return source;
+}
 const LEVELS = { 1: { t: "Лёгкое", c: "green" }, 2: { t: "Среднее", c: "amber" }, 3: { t: "Сложное", c: "red" } };
 
 /* ---------------- роутер ---------------- */
@@ -164,7 +191,7 @@ function go(screen, params, replace) {
   App.state.screen = screen;
   App.state.params = params || {};
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
   try { document.body.scrollTop = 0; } catch (e) {}
 }
 function goTab(tab) {
@@ -173,11 +200,11 @@ function goTab(tab) {
   App.state.tab = tab;
   App.state.params = {};
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
 function back() {
   const h = App.state.history.pop();
-  if (h) { App.state.screen = h.screen; App.state.params = h.params || {}; render(); window.scrollTo(0, 0); return true; }
+  if (h) { App.state.screen = h.screen; App.state.params = h.params || {}; render(); scrollPageTo(0); return true; }
   return false;
 }
 window.__androidBack = function () {
@@ -188,7 +215,93 @@ window.__androidBack = function () {
   return "exit";
 };
 
-/* ---------------- bottom nav ---------------- */
+/* ---------------- навигация: снизу или боковая панель ---------------- */
+const NAV_RAIL_WIDTH = 66;
+const NAV_MIN_WIDTH = 150;
+const NAV_MAX_WIDTH = 380;
+const NAV_COLLAPSE_THRESHOLD = 126;
+
+function navigationSettings() {
+  return DB.data && DB.data.settings ? DB.data.settings : {};
+}
+function defaultNavigationPosition() {
+  if (window.matchMedia) {
+    try { return window.matchMedia("(min-width: 900px)").matches ? "left" : "bottom"; } catch (e) {}
+  }
+  return (Number(window.innerWidth) || 0) >= 900 ? "left" : "bottom";
+}
+function getNavigationPosition() {
+  const saved = navigationSettings().navPosition;
+  return saved === "left" || saved === "bottom" ? saved : defaultNavigationPosition();
+}
+function getNavigationMaxWidth() {
+  const available = Math.max(NAV_MIN_WIDTH, (Number(window.innerWidth) || 1280) - 240);
+  return Math.min(NAV_MAX_WIDTH, available);
+}
+function getNavigationWidth() {
+  const saved = Number(navigationSettings().navWidth);
+  const fallback = Math.min(244, Math.max(NAV_MIN_WIDTH, Math.round((Number(window.innerWidth) || 1280) * 0.24)));
+  const width = Number.isFinite(saved) ? saved : fallback;
+  return Math.max(NAV_MIN_WIDTH, Math.min(getNavigationMaxWidth(), width));
+}
+function getNavigationCollapsed() {
+  const saved = navigationSettings().navCollapsed;
+  if (typeof saved === "boolean") return saved;
+  return (Number(window.innerWidth) || 0) < 720;
+}
+function applyNavigationLayout(preview) {
+  const position = preview && preview.position ? preview.position : getNavigationPosition();
+  const collapsed = position === "left" && preview && typeof preview.collapsed === "boolean"
+    ? preview.collapsed
+    : position === "left" && getNavigationCollapsed();
+  const width = preview && Number.isFinite(preview.width) ? preview.width : getNavigationWidth();
+  const effectiveWidth = position === "left" ? (collapsed ? NAV_RAIL_WIDTH : width) : 0;
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle("nav-left", position === "left");
+    document.body.classList.toggle("nav-bottom", position === "bottom");
+    document.body.classList.toggle("nav-collapsed", collapsed);
+  }
+  if (document.documentElement && document.documentElement.style && document.documentElement.style.setProperty) {
+    document.documentElement.style.setProperty("--nav-width", effectiveWidth + "px");
+  }
+  return { position, collapsed, width: effectiveWidth };
+}
+function setNavigationPosition(position) {
+  if (position !== "left" && position !== "bottom") return;
+  const settings = navigationSettings();
+  settings.navPosition = position;
+  if (position === "left" && typeof settings.navCollapsed !== "boolean" && (Number(window.innerWidth) || 0) < 720) {
+    settings.navCollapsed = true;
+  }
+  DB.save();
+  applyNavigationLayout();
+  render(true);
+}
+function setNavigationSize(width, collapsed) {
+  const settings = navigationSettings();
+  settings.navCollapsed = !!collapsed;
+  if (!collapsed) settings.navWidth = Math.max(NAV_MIN_WIDTH, Math.min(getNavigationMaxWidth(), Number(width) || getNavigationWidth()));
+  DB.save();
+  applyNavigationLayout();
+  render(true);
+}
+function toggleNavigationCollapsed() {
+  if (getNavigationPosition() !== "left") return;
+  setNavigationSize(getNavigationWidth(), !getNavigationCollapsed());
+}
+function navigationSettingsHTML() {
+  const position = getNavigationPosition();
+  return `<div class="list-row nav-position-row">
+    <div class="nav-position-head">
+      <div class="icon-tile gray">${I.layers()}</div>
+      <div class="grow"><div class="lr-t">Положение меню</div><div class="lr-s">Для больших экранов и планшетов рекомендуем левое меню. Выбор не зависит от сворачивания боковой панели.</div></div>
+    </div>
+    <div class="nav-position-options" role="radiogroup" aria-label="Положение меню">
+      <button type="button" class="nav-position-option ${position === "left" ? "on" : ""}" role="radio" aria-checked="${position === "left"}" onclick="setNavigationPosition('left')">Слева</button>
+      <button type="button" class="nav-position-option ${position === "bottom" ? "on" : ""}" role="radio" aria-checked="${position === "bottom"}" onclick="setNavigationPosition('bottom')">Снизу</button>
+    </div>
+  </div>`;
+}
 function navHTML() {
   const tabs = [
     ["home", "Главная", I.home],
@@ -197,11 +310,76 @@ function navHTML() {
     ["stats", "Аналитика", I.stats],
     ["profile", "Ещё", I.profile]
   ];
-  return `<nav class="nav">${tabs.map(([id, label, ic]) => `
-    <button class="nav-item ${App.state.tab === id ? "on" : ""}" onclick="goTab('${id}')">
-      <span class="dot"></span>${ic()}${label}
-    </button>`).join("")}</nav>`;
+  const position = getNavigationPosition();
+  const collapsed = position === "left" && getNavigationCollapsed();
+  const width = getNavigationWidth();
+  const collapseLabel = collapsed ? "Развернуть меню" : "Свернуть меню";
+  return `<nav class="nav ${position === "left" ? "nav-side" : "nav-bottom"} ${collapsed ? "is-collapsed" : ""}" id="main-nav" aria-label="Основная навигация">
+    ${tabs.map(([id, label, ic]) => `
+      <button class="nav-item ${App.state.tab === id ? "on" : ""}" onclick="goTab('${id}')" aria-label="${label}" title="${label}" ${App.state.tab === id ? 'aria-current="page"' : ""}>
+        <span class="dot"></span><span class="nav-icon">${ic()}</span><span class="nav-label">${label}</span>
+      </button>`).join("")}
+    <button class="nav-collapse" type="button" onclick="toggleNavigationCollapsed()" aria-controls="main-nav" aria-expanded="${!collapsed}" aria-label="${collapseLabel}" title="${collapseLabel}">
+      <span class="nav-collapse-icon">${collapsed ? I.chev() : I.back()}</span><span class="nav-collapse-label">${collapseLabel}</span>
+    </button>
+  </nav>
+  <div class="nav-resize-handle" role="separator" aria-orientation="vertical" aria-label="Изменить ширину бокового меню" aria-valuemin="${NAV_RAIL_WIDTH}" aria-valuemax="${getNavigationMaxWidth()}" aria-valuenow="${collapsed ? NAV_RAIL_WIDTH : width}" tabindex="${position === "left" ? "0" : "-1"}" title="Перетащите, чтобы изменить ширину меню"></div>`;
 }
+
+let navigationPointerDrag = null;
+document.addEventListener("pointerdown", event => {
+  const target = event.target;
+  const handle = target && target.closest ? target.closest(".nav-resize-handle") : null;
+  if (!handle || getNavigationPosition() !== "left" || (event.button != null && event.button !== 0)) return;
+  if (event.preventDefault) event.preventDefault();
+  const collapsed = getNavigationCollapsed();
+  navigationPointerDrag = {
+    startX: Number(event.clientX) || 0,
+    startWidth: collapsed ? NAV_RAIL_WIDTH : getNavigationWidth(),
+    previewWidth: getNavigationWidth(),
+    previewCollapsed: collapsed
+  };
+  if (document.body && document.body.classList) document.body.classList.add("nav-resizing");
+});
+document.addEventListener("pointermove", event => {
+  if (!navigationPointerDrag) return;
+  const rawWidth = navigationPointerDrag.startWidth + (Number(event.clientX) - navigationPointerDrag.startX);
+  if (rawWidth < NAV_COLLAPSE_THRESHOLD) {
+    navigationPointerDrag.previewCollapsed = true;
+    applyNavigationLayout({ collapsed: true, width: NAV_RAIL_WIDTH });
+  } else {
+    navigationPointerDrag.previewCollapsed = false;
+    navigationPointerDrag.previewWidth = Math.max(NAV_MIN_WIDTH, Math.min(getNavigationMaxWidth(), rawWidth));
+    applyNavigationLayout({ collapsed: false, width: navigationPointerDrag.previewWidth });
+  }
+});
+function finishNavigationResize(commit) {
+  if (!navigationPointerDrag) return;
+  const drag = navigationPointerDrag;
+  navigationPointerDrag = null;
+  if (document.body && document.body.classList) document.body.classList.remove("nav-resizing");
+  if (commit) setNavigationSize(drag.previewWidth, drag.previewCollapsed);
+  else applyNavigationLayout();
+}
+document.addEventListener("pointerup", () => finishNavigationResize(true));
+document.addEventListener("pointercancel", () => finishNavigationResize(false));
+document.addEventListener("keydown", event => {
+  const target = event.target;
+  const handle = target && target.closest ? target.closest(".nav-resize-handle") : null;
+  if (!handle || getNavigationPosition() !== "left") return;
+  if (event.key === "Home") { event.preventDefault(); setNavigationSize(getNavigationWidth(), true); }
+  else if (event.key === "End") { event.preventDefault(); setNavigationSize(getNavigationMaxWidth(), false); }
+  else if (event.key === "ArrowRight") { event.preventDefault(); setNavigationSize(getNavigationCollapsed() ? getNavigationWidth() : getNavigationWidth() + 16, false); }
+  else if (event.key === "ArrowLeft") {
+    event.preventDefault();
+    const next = getNavigationWidth() - 16;
+    setNavigationSize(next, next < NAV_MIN_WIDTH + 8);
+  }
+});
+window.addEventListener("resize", () => {
+  const settings = navigationSettings();
+  if (!settings.navPosition) applyNavigationLayout();
+});
 
 /* ============================================================
    ЭКРАНЫ
@@ -214,7 +392,7 @@ Screens.home = function () {
   const streak = DB.streakCount();
   const last = DB.data.sessions[DB.data.sessions.length - 1];
   const weakest = DB.weakestSkill();
-  const mistakesCount = TASKS.filter(t => DB.isMistake(t.id)).length;
+  const mistakesCount = allMistakeTasks().length;
   return `
   <header class="topbar">
     <div class="logo-mark">Репет<span>${window.META.taskNo}</span></div>
@@ -265,11 +443,11 @@ Screens.home = function () {
     </div>
 
     <div class="sect"><div class="t">Задания по уровню</div><a class="a" onclick="goTab('tasks')">все →</a></div>
-    <div class="hscroll">
+    <div class="hscroll level-cards">
       ${[1, 2, 3].map(l => {
         const arr = TASKS.filter(t => t.level === l);
         const done = arr.filter(t => (DB.ans(t.id) || {}).correct).length;
-        return `<button class="card tap" style="padding:13px 14px;min-width:132px;text-align:left" onclick="startTrain('level',{level:${l}})">
+        return `<button class="card tap level-card" onclick="startTrain('level',{level:${l}})">
           <div class="row tight"><span class="pill ${LEVELS[l].c}">${LEVELS[l].t}</span></div>
           <div class="bold mt-s" style="font-size:19px;letter-spacing:-.4px">${done}<span class="muted" style="font-size:13px;font-weight:600"> / ${arr.length}</span></div>
           <div class="tiny muted">решено верно</div>
@@ -362,7 +540,7 @@ Screens.tasks = function () {
       <div class="tb-title">Задание №${window.META.taskNo}</div>
       <div class="tb-sub">${esc(window.META.topic)} · ${TASKS.length} заданий</div>
     </div>
-    <button class="tb-btn" onclick="openSheet('lines')" title="Линии заданий">${I.layers()}</button>
+    <button class="tb-btn" onclick="openSheet('lines')" title="Типы заданий">${I.layers()}</button>
     <button class="tb-btn" onclick="openSheet('progress')" title="Прогресс">${I.stats()}</button>
   </header>
   <div class="content">
@@ -387,7 +565,7 @@ Screens.tasks = function () {
       ${list.length ? list.map(taskCardHTML).join("") : emptyStateHTML(filt, q)}
     </div>
 
-    <div class="tiny muted mt" style="text-align:center;line-height:1.5">Источник заданий: ФИПИ · формат платформы Репет<br>Теория по линии №${window.META.taskNo}: ${esc(window.META.topic)}</div>
+    <div class="tiny muted mt" style="text-align:center;line-height:1.5">Источник и ссылка указаны в задании; авторские подборки — учебные примеры, не полный официальный банк ФИПИ.<br>Теория по типу/номеру №${window.META.taskNo}: ${esc(window.META.topic)}</div>
   </div>
   ${navHTML()}`;
 };
@@ -468,6 +646,20 @@ function findTaskById(id) {
 function currentSessionTask() {
   return Session && Session.ids.length ? findTaskById(Session.ids[Session.idx]) : null;
 }
+function allMistakeTasks() {
+  const pool = [];
+  const seen = new Set();
+  const banks = window.LINE_BANKS || {};
+  Object.keys(banks).forEach(line => (banks[line] || []).forEach(task => {
+    const key = String(task.id);
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (!task.line) task.line = Number(line);
+    pool.push(task);
+  }));
+  if (!pool.length) TASKS.forEach(task => pool.push(task));
+  return pool.filter(task => DB.isMistake(task.id));
+}
 function taskLineNo(t) {
   return Number((t && t.line) || (Session && Session.taskLines && Session.taskLines[String(t && t.id)]) || window.ACTIVE_LINE || window.META.taskNo || 11);
 }
@@ -475,6 +667,7 @@ function taskLineNo(t) {
 function startTrain(mode, opts) {
   opts = opts || {};
   let ids = [];
+  let taskMap = null;
   const all = TASKS.map(t => t.id);
   if (mode === "level") ids = TASKS.filter(t => t.level === opts.level).map(t => t.id);
   else if (mode === "filtered") {
@@ -485,7 +678,11 @@ function startTrain(mode, opts) {
         opts.filt === "new" ? !DB.ans(t.id) : (DB.ans(t.id) || {}).correct)).map(t => t.id);
   }
   else if (mode === "mistakes") {
-    ids = TASKS.filter(t => DB.isMistake(t.id)).map(t => t.id);
+    /* Глобальная очередь: ошибки могут прийти из любого задания смешанного варианта. */
+    const mistakes = allMistakeTasks();
+    ids = mistakes.map(task => task.id);
+    taskMap = {};
+    mistakes.forEach(task => { taskMap[String(task.id)] = task; });
   }
   else if (mode === "weak") {
     const w = DB.weakestSkill();
@@ -503,7 +700,7 @@ function startTrain(mode, opts) {
     ids = ids.slice(0, 10);
   }
   if (!ids.length && mode === "mistakes") {
-    toast("В этой линии ошибок пока нет");
+    toast("Ошибок пока нет ни в одном типе заданий");
     return;
   }
   if (!ids.length) ids = all;
@@ -513,9 +710,18 @@ function startTrain(mode, opts) {
     startedAt: Date.now(),
     timeLimit: mode === "exam" ? 7 * 60 : 0,
     results: {},
-    order: ids.slice()
+    order: ids.slice(),
+    visited: {}
   };
+  if (taskMap) Session.taskMap = taskMap;
   go("solve", {});
+}
+function hasNextTask() {
+  if (!Session) return false;
+  if (Session.mode !== "mistakes") return Session.idx + 1 < Session.ids.length;
+  const order = Session.order || Session.ids;
+  const visited = Session.visited || {};
+  return order.some((id, index) => index !== Session.idx && !visited[String(id)] && DB.isMistake(id));
 }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function openTask(id) {
@@ -545,7 +751,7 @@ Screens.solve = function () {
     ${Session.exam ? `<div class="pill gray" id="tmr">${I.clock()} ${fmtTime(remaining())}</div>` : ""}
     <button class="tb-btn" onclick="openSheet('sheet')">${I.list()}</button>
   </header>
-  <div class="content no-nav" style="${Session.exam ? "padding-bottom:120px" : "padding-bottom:24px"}">
+  <div class="content no-nav" style="${Session.exam ? "padding-bottom:120px" : Session.mode === "variant" ? "padding-bottom:88px" : "padding-bottom:24px"}">
     ${Session.ids.length > 1 ? `<div class="bar" style="height:5px;margin-bottom:14px"><i style="width:${Math.round((Session.idx) / Session.ids.length * 100)}%"></i></div>` : ""}
 
     <div class="task-text">${esc(t.q)}</div>
@@ -558,13 +764,13 @@ Screens.solve = function () {
 
     ${st !== "input" ? `
       <div class="mt-l">
-        <button class="btn block" onclick="nextTask()">${Session.idx + 1 < Session.ids.length ? "Следующее задание" : "Завершить"} ${I.arrow()}</button>
+        <button class="btn block" onclick="nextTask()">${hasNextTask() ? "Следующее задание" : "Завершить"} ${I.arrow()}</button>
         <button class="btn ghost block mt-s" onclick="retryTask()">${I.refresh()} Решить заново</button>
       </div>` : ""}
 
-    <div class="tiny muted mt" style="text-align:center;padding-bottom:8px">Источник: ${t.source}</div>
+    <div class="tiny muted mt" style="text-align:center;padding-bottom:8px">Источник: ${taskSourceHTML(t)}</div>
   </div>
-  ${st === "input" ? "" : navHTML()}
+  ${st !== "input" || Session.mode === "variant" ? navHTML() : ""}
   ${st === "input" && Session.exam ? `<div style="height:0"></div>` : ""}`;
 };
 
@@ -573,17 +779,19 @@ Screens.solve = function () {
 function rowsBlockHTML(t, st) { return t.rows.map(r => rowHTML(r, st, t)).join(""); }
 function inputBlockHTML(t, stObj) {
   const value = String(stObj.input || "");
+  const slots = answerSlotCount(t);
+  const digits = Array.from({ length: slots }, (_, index) => String(index + 1));
   return `
       <div class="mt">
         <div class="row tight"><span class="tiny muted">Ответ — цифрами, без пробелов и запятых</span></div>
         <div class="row mt-s">
-          <input id="ansInput" inputmode="none" readonly autocomplete="off" maxlength="5" placeholder="Например 235" value="${esc(value)}"
+          <input id="ansInput" inputmode="none" readonly autocomplete="off" maxlength="${slots}" placeholder="Например 235" value="${esc(value)}"
             aria-label="Ваш ответ цифрами"
             style="flex:1;height:50px;border-radius:13px;border:1px solid var(--line);padding:0 14px;font-size:17px;font-weight:700;letter-spacing:2px;color:var(--ink);outline:0;background:var(--surface);min-width:0">
           <button class="btn" style="width:56px;padding:0" onclick="submitAnswer()" aria-label="Проверить ответ">${I.send()}</button>
         </div>
         <div class="task-keyboard" role="group" aria-label="Цифровая клавиатура">
-          ${["1","2","3","4","5"].map(n => `<button class="task-key num-key ${value.indexOf(n) >= 0 ? "on" : ""}" onclick="tapNum('${n}')" aria-pressed="${value.indexOf(n) >= 0}">${n}</button>`).join("")}
+          ${digits.map(n => `<button class="task-key num-key ${value.indexOf(n) >= 0 ? "on" : ""}" onclick="tapNum('${n}')" aria-pressed="${value.indexOf(n) >= 0}">${n}</button>`).join("")}
         </div>
       </div>
     `;
@@ -619,7 +827,7 @@ function toggleRow(n) {
   if (!inp) return;
   let v = inp.value;
   if (v.indexOf(String(n)) >= 0) v = v.replace(String(n), "");
-  else if (v.length < 5) v += String(n);
+  else if (v.length < answerSlotCount(currentSessionTask())) v += String(n);
   inp.value = v.split("").sort().join("");
   previewInput(inp.value);
   haptic(8);
@@ -663,14 +871,15 @@ function resultBlockHTML(t, st, stObj) {
     </div>
   </div>
 
-  <div class="sect"><div class="t">${I.bulb()} Разбор</div><button class="a" onclick="openTheory('${t.theory[0]}',${taskLineNo(t)})">правило →</button></div>
+  <div class="sect"><div class="t">${I.bulb()} Разбор</div>${t.theory && t.theory.length ? `<button class="a" onclick="openTheory('${t.theory[0]}',${taskLineNo(t)})">правило →</button>` : ""}</div>
   <div class="expl">
     ${commonRulesHTML(t)}
+    ${t.solutionIntro ? `<div class="rule-standard solution-intro">${esc(t.solutionIntro)}</div>` : ""}
     ${t.expl.map(e => `
       <div class="rule">
         <div class="row-n" style="width:18px">${e.n}</div>
         <div class="grow">
-          <div class="w">${taskLineNo(t) === 4 ? (e.ok ? "В слове ошибка в ударении" : "Ударение поставлено верно") : (e.ok ? "Ряд подходит" : "Ряд не подходит")}<span class="tag ${e.ok ? "tag-ok" : "tag-bad"}">${e.ok ? "✓" : "✕"}</span></div>
+          <div class="w">${esc(e.status || (taskLineNo(t) === 4 ? (e.ok ? "В слове ошибка в ударении" : "Ударение поставлено верно") : taskLineNo(t) === 15 ? (e.ok ? `Пишется ${t.targetLetter || "НН"}` : `Пишется ${t.targetLetter === "Н" ? "НН" : "одна Н"}`) : (e.ok ? "Ряд подходит" : "Ряд не подходит")))}<span class="tag ${e.ok ? "tag-ok" : "tag-bad"}">${e.ok ? "✓" : "✕"}</span></div>
           <div class="e">${esc(e.e)}</div>
           ${explanationRulesHTML(t, e)}
         </div>
@@ -678,9 +887,9 @@ function resultBlockHTML(t, st, stObj) {
     <div class="exc mt-s" style="background:var(--primary-soft);color:var(--primary)">Ответ: <b>${esc(t.answer)}</b> — ${taskLineNo(t) === 4 ? "укажите номер слова с ошибкой." : "запишите номера подряд, без пробелов и запятых."}</div>
   </div>
 
-  <div class="mt">
+  ${t.theory && t.theory.length ? `<div class="mt">
     <button class="btn ghost block sm" onclick="openTheory('${t.theory[0]}',${taskLineNo(t)})">${I.theory()} Открыть теорию по теме</button>
-  </div>`;
+  </div>` : ""}`;
 }
 
 /* «45 — это 4 + 5: ряд 4 (Я, Я), ряд 5 (А, А)» */
@@ -730,7 +939,7 @@ function tapNum(n) {
   const inp = $("#ansInput");
   if (!inp) return;
   if (inp.value.indexOf(n) >= 0) inp.value = inp.value.replace(n, "");
-  else if (inp.value.length < 5) inp.value += n;
+  else if (inp.value.length < answerSlotCount(currentSessionTask())) inp.value += n;
   inp.value = inp.value.split("").sort().join("");
   previewInput(inp.value);
   haptic(8);
@@ -752,7 +961,7 @@ function submitAnswer() {
   DB.touchStreak();
   haptic(good ? [14] : [20, 60, 20]);
   render(true);
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
   const card = $(".content"); if (card) card.scrollTop = 0;
 }
 function retryTask() {
@@ -763,15 +972,18 @@ function retryTask() {
 }
 function nextTask() {
   if (Session.mode === "mistakes") {
+    const order = Session.order || Session.ids;
+    const visited = Session.visited || (Session.visited = {});
     const currentId = Session.ids[Session.idx];
-    Session.visited = Session.visited || {};
-    Session.visited[currentId] = true;
-    const currentOrderIndex = Session.order.indexOf(currentId);
-    const remaining = Session.order.filter(id => DB.isMistake(id) && !Session.visited[id]);
-    if (!remaining.length) { finishSession(); return; }
-    const nextId = remaining.find(id => Session.order.indexOf(id) > currentOrderIndex) || remaining[0];
-    Session.ids = remaining;
-    Session.idx = remaining.indexOf(nextId);
+    visited[String(currentId)] = true;
+    let nextIndex = -1;
+    for (let step = 1; step < order.length; step++) {
+      const index = (Session.idx + step) % order.length;
+      const id = order[index];
+      if (!visited[String(id)] && DB.isMistake(id)) { nextIndex = index; break; }
+    }
+    if (nextIndex < 0) { finishSession(); return; }
+    Session.idx = nextIndex;
   } else if (Session.idx + 1 < Session.ids.length) {
     Session.idx++;
   } else {
@@ -780,7 +992,7 @@ function nextTask() {
   }
   App.state.params = { state: "input", input: "" };
   render(true);
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
 function finishSession() {
   const res = Session.results || {};
@@ -842,7 +1054,7 @@ function selectTheoryLine(line) {
 }
 function trainTheoryLine(line) {
   const n = Number(line);
-  if (!window.LINE_BANKS[n]) { toast("Для этой линии пока нет заданий"); return; }
+  if (!window.LINE_BANKS[n]) { toast("Для этого типа заданий пока нет банка"); return; }
   DB.data.settings.line = n;
   DB.save();
   window.applyLine(true);
@@ -859,7 +1071,7 @@ Screens.theory = function () {
     <div class="content">
       <div class="card pad">
         <div class="bold">По какому заданию открыть теорию?</div>
-        <div class="small muted mt-s">Выберите номер: правила, примеры и тренировка будут относиться только к этой линии.</div>
+        <div class="small muted mt-s">Выберите номер: правила, примеры и тренировка будут относиться только к этому типу/номеру.</div>
       </div>
       <div class="list mt">
         ${window.readyLines().map(n => {
@@ -872,7 +1084,7 @@ Screens.theory = function () {
           </button>`;
         }).join("")}
       </div>
-      <div class="tiny muted mt" style="text-align:center">Номера 4, 9 и 10 доступны вместе с остальными готовыми линиями.</div>
+      <div class="tiny muted mt" style="text-align:center">Номера 4, 9 и 10 доступны вместе с остальными готовыми типами заданий.</div>
     </div>
     ${navHTML()}`;
   }
@@ -953,7 +1165,7 @@ function openTheory(id, line) {
   render();
   setTimeout(() => {
     const el = document.getElementById("acc-" + id);
-    if (el) { el.classList.add("open"); const y = el.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo(0, y); }
+    if (el) { el.classList.add("open"); const y = el.getBoundingClientRect().top + pageScrollTop() - 70; scrollPageTo(y); }
   }, 60);
 }
 
@@ -1024,7 +1236,8 @@ Screens.profile = function () {
     <div class="sect"><div class="t">Мои задания</div></div>
     <div class="list">
       <button class="list-row" onclick="goTab('tasks');setFilter('fav')"><div class="icon-tile red">${I.heart(true)}</div><div class="grow"><div class="lr-t">Избранное</div><div class="lr-s">${DB.data.favorites.length} ${decl(DB.data.favorites.length, "задание", "задания", "заданий")}</div></div>${I.chev()}</button>
-      <button class="list-row" onclick="goTab('tasks');setFilter('wrong')"><div class="icon-tile amber">${I.target()}</div><div class="grow"><div class="lr-t">С ошибками</div><div class="lr-s">Повторить трудные места</div></div>${I.chev()}</button>
+      <button class="list-row" onclick="goTab('tasks');setFilter('wrong')"><div class="icon-tile amber">${I.target()}</div><div class="grow"><div class="lr-t">С ошибками в этом типе</div><div class="lr-s">${TASKS.filter(t => DB.isMistake(t.id)).length} заданий · фильтр списка</div></div>${I.chev()}</button>
+      <button class="list-row" onclick="startTrain('mistakes')"><div class="icon-tile red">${I.refresh()}</div><div class="grow"><div class="lr-t">Разобрать ошибки по всем типам</div><div class="lr-s">${allMistakeTasks().length} заданий в очереди</div></div>${I.chev()}</button>
       <button class="list-row" onclick="goTab('stats')"><div class="icon-tile green">${I.stats()}</div><div class="grow"><div class="lr-t">Аналитика</div><div class="lr-s">Прогресс и слабые темы</div></div>${I.chev()}</button>
     </div>
 
@@ -1040,11 +1253,12 @@ Screens.profile = function () {
         <div class="grow"><div class="lr-t">Перемешивать задания</div><div class="lr-s">В тренировке «Микс»</div></div>
         <i class="switch ${DB.data.settings.shuffle !== false ? "on" : ""}" onclick="toggleSetting('shuffle',this)"></i>
       </div>
+      ${navigationSettingsHTML()}
     </div>
 
     <div class="sect"><div class="t">Приложение</div></div>
     <div class="list">
-      <button class="list-row" onclick="go('about')"><div class="icon-tile indigo">${I.info()}</div><div class="grow"><div class="lr-t">О приложении</div><div class="lr-s">Линии заданий, режим ответа, версия ${esc(window.APP_VERSION || "")}</div></div><span class="chev">${I.chev()}</span></button>
+      <button class="list-row" onclick="go('about')"><div class="icon-tile indigo">${I.info()}</div><div class="grow"><div class="lr-t">О приложении</div><div class="lr-s">Типы заданий, режим ответа, версия ${esc(window.APP_VERSION || "")}</div></div><span class="chev">${I.chev()}</span></button>
     </div>
 
     <div class="sect"><div class="t">Данные</div></div>
@@ -1056,7 +1270,7 @@ Screens.profile = function () {
     <div class="sect"><div class="t">Версия</div></div>
     <div class="card pad">
       <div class="row" style="justify-content:space-between"><div class="bold">Репет 11</div><div class="pill gray">v${window.APP_VERSION || "1.0"}</div></div>
-      <div class="small muted mt-s">Тренажёр заданий ЕГЭ по русскому языку. Открыто ${window.readyLines().length} ${decl(window.readyLines().length, "линия", "линии", "линий")}: ${window.readyLines().map(n => "№" + n).join(", ")}. Работает офлайн, без рекламы и регистрации, задания в формате ФИПИ.</div>
+      <div class="small muted mt-s">Тренажёр русского языка. Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "тип", "типа", "типов")} заданий: ${window.readyLines().map(n => "№" + n).join(", ")}. Работает офлайн, без рекламы и регистрации; источник указан в каждой карточке.</div>
       <div class="tiny muted mt">Устройство: ${dev ? esc(dev.model) + " · Android " + esc(dev.v) : "веб-превью"}</div>
     </div>
   </div>
@@ -1114,10 +1328,10 @@ function sheetHTML(kind) {
   }
   if (kind === "lines") {
     const cur = window.currentLine();
-    return `<div class="handle"></div><div class="st">Линии заданий</div>
+    return `<div class="handle"></div><div class="st">Типы заданий</div>
       <div class="sheet-lines">${window.linesSummary().map(l => `
         <button class="line-row ${l.id === cur ? "on" : ""} ${l.ready ? "" : "dim"}"
-                onclick="${l.ready ? `switchLine(${l.id});closeSheet()` : `toast('Линия №${l.id} в разработке')`}">
+                onclick="${l.ready ? `switchLine(${l.id});closeSheet()` : `toast('Тип/номер №${l.id} в разработке')`}">
           <div class="lr-num">${l.id}</div>
           <div class="grow">
             <div class="lr-t">Задание №${l.id}</div>
@@ -1129,8 +1343,8 @@ function sheetHTML(kind) {
             : `<span class="tiny muted">скоро</span>`}
         </button>`).join("")}
       </div>
-      <div class="mini-note mt">Всего в приложении ${window.readyLines().length} ${decl(window.readyLines().length, "линия", "линии", "линий")} с полным банком заданий. Прогресс по каждой линии считается отдельно — переключайтесь стрелками или здесь.</div>
-      <button class="btn soft block mt" onclick="closeSheet();go('about')">Все линии и версия</button>`;
+      <div class="mini-note mt">Доступно ${window.readyLines().length} ${decl(window.readyLines().length, "тип", "типа", "типов")} заданий с учебным банком. Прогресс по каждому типу считается отдельно — переключайтесь здесь.</div>
+      <button class="btn soft block mt" onclick="closeSheet();go('about')">Все типы заданий и версия</button>`;
   }
   if (kind === "progress") {
     const s = DB.summary();
@@ -1145,18 +1359,19 @@ function sheetHTML(kind) {
   }
   return "";
 }
-function jumpTo(i) { Session.idx = i; App.state.params = { state: "input", input: "" }; closeSheet(); render(true); window.scrollTo(0, 0); }
+function jumpTo(i) { Session.idx = i; App.state.params = { state: "input", input: "" }; closeSheet(); render(true); scrollPageTo(0); }
 
 /* ---------------- рендер ---------------- */
 function render(keepScroll) {
-  const y = window.scrollY;
+  if (typeof applyNavigationLayout === "function") applyNavigationLayout();
+  const y = pageScrollTop();
   const app = $("#app");
   const fn = Screens[App.state.screen] || Screens.home;
   const isTab = ["home", "tasks", "theory", "stats", "profile"].indexOf(App.state.screen) >= 0;
   if (isTab) App.state.tab = App.state.screen;
   app.innerHTML = `<div class="screen">${fn()}</div>`;
   if (!isTab) App.state.tab = App.state.tab || "home";
-  if (keepScroll) window.scrollTo(0, y);
+  if (keepScroll) scrollPageTo(y);
   // таймер мини-экзамена
   clearInterval(App.state.timer);
   if (App.state.screen === "solve" && Session && Session.exam) {
@@ -1195,8 +1410,8 @@ window.FLASHCARDS = (function () {
 })();
 
 const ONBOARD = [
-  { art: "🎯", t: "Только нужные задания", p: "Все задания ФИПИ по линии — с интерактивными пропусками, мгновенной проверкой и разбором каждого ряда. Линии переключаются в один тап." },
-  { art: "📚", t: "Теория, которая работает", p: "Правила по каждой линии: сигнал в слове → что писать, с примерами и подсказками. Плюс 7 тем оформления и разбор ошибок." },
+  { art: "🎯", t: "Выберите тип/номер задания", p: "Тренируйтесь по доступным банкам: интерактивные задания, мгновенная проверка и разбор каждого ответа. Типы заданий переключаются в один тап." },
+  { art: "📚", t: "Теория, которая работает", p: "Правила по каждому типу задания: сигнал в слове → что писать, с примерами и подсказками. Плюс 7 тем оформления и разбор ошибок." },
   { art: "🔥", t: "Привычка решать каждый день", p: "Серия дней, слабые темы, карточки для памяти и полный вариант с оценкой. Без рекламы и регистрации — всё офлайн." }
 ];
 
@@ -1230,7 +1445,9 @@ function finishOnboard() {
 /* ---------- сборщик смешанного варианта ЕГЭ ---------- */
 function defaultVariantCounts() {
   const counts = {};
-  window.readyLines().forEach(line => { counts[line] = Math.min(2, (window.LINE_BANKS[line] || []).length); });
+  const lines = window.readyLines();
+  const activeLine = Number(window.ACTIVE_LINE || window.currentLine() || lines[0] || 0);
+  lines.forEach(line => { counts[line] = line === activeLine ? Math.min(1, (window.LINE_BANKS[line] || []).length) : 0; });
   return counts;
 }
 function startVariant() {
@@ -1251,7 +1468,7 @@ Screens["variant-builder"] = function () {
   const counts = Object.assign({}, defaultVariantCounts(), (App.state.params || {}).counts || {});
   const total = Object.keys(counts).reduce((sum, id) => sum + (Number(counts[id]) || 0), 0);
   const selectedLines = window.readyLines().filter(line => Number(counts[line]) > 0).length;
-  const canStart = total > 0 && selectedLines > 1;
+  const canStart = total > 0;
   return `
   <header class="topbar">
     <button class="tb-btn" onclick="back()">${I.back()}</button>
@@ -1259,10 +1476,10 @@ Screens["variant-builder"] = function () {
   </header>
   <div class="content no-nav">
     <div class="card pad">
-      <div class="bold">Смешанный вариант</div>
-      <div class="small muted mt-s">Для каждого номера случайно выберутся задания из его банка. Поменяйте количество у любого номера — можно собрать свой набор.</div>
+      <div class="bold">Свой вариант</div>
+      <div class="small muted mt-s">Выберите задания по одному номеру или нескольким. Из каждого банка случайно возьмутся нужные задания; размер — от 1 до 14.</div>
     </div>
-    <div class="sect"><div class="t">Номера и количество</div><div class="tiny muted">до 14 заданий</div></div>
+    <div class="sect"><div class="t">Типы и количество</div><div class="tiny muted">до 14 заданий</div></div>
     <div class="list variant-lines">
       ${window.readyLines().map(line => {
         const info = window.LINE_INFO[line] || {};
@@ -1274,23 +1491,25 @@ Screens["variant-builder"] = function () {
             <div class="grow"><div class="lr-t">${esc(info.name || ("Задание №" + line))}</div><div class="lr-s">${bank.length} заданий в банке</div></div>
           </div>
           <div class="variant-counter">
-            <button class="variant-step" onclick="changeVariantCount(${line},-1)" aria-label="Уменьшить количество заданий линии ${line}" ${count <= 0 ? "disabled" : ""}>−</button>
+            <button class="variant-step" onclick="changeVariantCount(${line},-1)" aria-label="Уменьшить количество заданий типа №${line}" ${count <= 0 ? "disabled" : ""}>−</button>
             <span class="variant-count" aria-live="polite">${count}</span>
-            <button class="variant-step" onclick="changeVariantCount(${line},1)" aria-label="Увеличить количество заданий линии ${line}" ${count >= bank.length || total >= 14 ? "disabled" : ""}>+</button>
+            <button class="variant-step" onclick="changeVariantCount(${line},1)" aria-label="Увеличить количество заданий типа №${line}" ${count >= bank.length || total >= 14 ? "disabled" : ""}>+</button>
           </div>
         </div>`;
       }).join("")}
     </div>
     <div class="variant-summary mt">
       <div><div class="vs-t">Вариант</div><div class="vs-s">${total} ${decl(total, "задание", "задания", "заданий")} · примерно ${variantMinutes(total)} мин.</div></div>
-      <div class="pill indigo">${selectedLines} номеров</div>
+      <div class="pill indigo">${selectedLines} ${decl(selectedLines, "номер", "номера", "номеров")}</div>
     </div>
-    ${selectedLines < 2 ? `<div class="tiny muted mt-s">Чтобы вариант был смешанным, выберите минимум два разных номера задания.</div>` : ""}
+    ${total === 0 ? `<div class="tiny muted mt-s">Выберите от 1 до 14 заданий по одному или нескольким номерам.</div>` : ""}
     <button class="btn block mt-l" onclick="buildVariant()" ${canStart ? "" : "disabled"}>${I.play()} Начать вариант · ${total}</button>
   </div>`;
 };
 function buildVariant() {
   const counts = Object.assign({}, (App.state.params || {}).counts || {});
+  const requestedTotal = Object.keys(counts).reduce((sum, line) => sum + (Number(counts[line]) || 0), 0);
+  if (requestedTotal > 14) { toast("В одном варианте можно выбрать не больше 14 заданий"); return; }
   const chosen = [];
   const lines = [];
   window.readyLines().forEach(line => {
@@ -1300,7 +1519,7 @@ function buildVariant() {
     const items = shuffle(bank).slice(0, Math.min(wanted, bank.length));
     if (items.length) { chosen.push.apply(chosen, items); lines.push(line); }
   });
-  if (lines.length < 2) { toast("Для смешанного варианта выберите минимум два разных номера"); return; }
+  if (!chosen.length) { toast("Выберите хотя бы одно задание"); return; }
   const tasks = shuffle(chosen);
   const ids = tasks.map(t => t.id);
   const taskMap = {};
@@ -1457,7 +1676,7 @@ function cardMove(direction) {
   }
   CardsSession.flipped = false;
   render();
-  window.scrollTo(0, 0);
+  scrollPageTo(0);
 }
 function cardsDone() {
   const total = CardsSession.deck.length;
@@ -1880,16 +2099,18 @@ inputBlockHTML = function (t, stObj) {
     </div>`;
   }
   const value = String(stObj.input || "");
+  const slots = answerSlotCount(t);
+  const digits = Array.from({ length: slots }, (_, index) => String(index + 1));
   return `<div class="mt">
     <div class="row tight"><span class="tiny muted" style="flex:1">Ответ — цифрами, без пробелов и запятых</span></div>
     <div class="row mt-s">
-      <input id="ansInput" inputmode="none" readonly autocomplete="off" maxlength="5" placeholder="Например 235" value="${esc(value)}"
+      <input id="ansInput" inputmode="none" readonly autocomplete="off" maxlength="${slots}" placeholder="Например 235" value="${esc(value)}"
         aria-label="Ваш ответ цифрами"
         style="flex:1;height:50px;border-radius:13px;border:1px solid var(--line);padding:0 14px;font-size:17px;font-weight:700;letter-spacing:2px;color:var(--ink);outline:0;background:var(--surface);min-width:0">
       <button class="btn" style="width:56px;padding:0" onclick="submitAnswer()" aria-label="Проверить ответ">${I.send()}</button>
     </div>
     <div class="task-keyboard" role="group" aria-label="Цифровая клавиатура">
-      ${["1","2","3","4","5"].map(n => `<button class="task-key num-key ${value.indexOf(n) >= 0 ? "on" : ""}" onclick="tapNum('${n}')" aria-pressed="${value.indexOf(n) >= 0}">${n}</button>`).join("")}
+      ${digits.map(n => `<button class="task-key num-key ${value.indexOf(n) >= 0 ? "on" : ""}" onclick="tapNum('${n}')" aria-pressed="${value.indexOf(n) >= 0}">${n}</button>`).join("")}
     </div>
     ${(t.expl || []).some(e => e.let && e.let.length) ? `<div class="row tight mt-s"><button class="chip" style="padding:7px 12px" onclick="toggleAnswerMode()">Перейти к буквам в пропуски</button></div>` : ""}
   </div>`;

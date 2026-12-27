@@ -40,11 +40,19 @@ rm -rf "$OUT" && mkdir -p "$OUT/compiled" "$OUT/classes" "$OUT/dex" "$OUT/apk" "
   -A "$APP/assets" --min-sdk-version 24 --target-sdk-version 34 \
   --version-code "$VC" --version-name "$VN" "$OUT/compiled/res.zip"
 
-javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM" -d "$OUT/classes" \
-  $(find "$APP/src" "$OUT/gen" -name '*.java') 2>&1 | grep -v 'bootstrap class path' || true
+if ! javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$PLATFORM" -d "$OUT/classes" \
+  $(find "$APP/src" "$OUT/gen" -name '*.java') >"$OUT/javac.log" 2>&1; then
+  cat "$OUT/javac.log" >&2
+  exit 1
+fi
+grep -v 'bootstrap class path' "$OUT/javac.log" || true
 
-"$BT/d8" --release --min-api 24 --lib "$PLATFORM" --output "$OUT/dex" \
-  $(find "$OUT/classes" -name '*.class')
+mapfile -t CLASS_FILES < <(find "$OUT/classes" -name '*.class' -print)
+if [[ ${#CLASS_FILES[@]} -eq 0 ]]; then
+  echo "Java compilation produced no class files" >&2
+  exit 1
+fi
+"$BT/d8" --release --min-api 24 --lib "$PLATFORM" --output "$OUT/dex" "${CLASS_FILES[@]}"
 
 cp "$OUT/apk/base.apk" "$OUT/apk/withdex.apk"
 (cd "$OUT/dex" && zip -q -X "$OUT/apk/withdex.apk" classes.dex)

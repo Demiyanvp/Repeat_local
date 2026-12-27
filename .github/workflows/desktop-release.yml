@@ -1,0 +1,156 @@
+name: Windows desktop release
+
+on:
+  push:
+    branches:
+      - "arena/**"
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Restore the existing APK signing key
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile("repet11_v1.5_1825.zip") as archive:
+              Path("build/release.keystore").write_bytes(archive.read("build/release.keystore"))
+          PY
+
+      - name: Build signed Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_path="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [[ -z "$sdk_path" ]]; then
+            echo "::error title=Android SDK::Neither ANDROID_SDK_ROOT nor ANDROID_HOME is configured"
+            exit 1
+          fi
+          if [[ ! -x "$sdk_path/build-tools/34.0.0/aapt2" || ! -f "$sdk_path/platforms/android-34/android.jar" ]]; then
+            echo "::error title=Android SDK::Required SDK packages are missing at $sdk_path (build-tools/34.0.0 or platforms/android-34)"
+            exit 1
+          fi
+          echo "Using Android SDK at $sdk_path"
+          set +e
+          ANDROID_SDK="$sdk_path" ./build/build.sh Repet11.apk > build/android-build.log 2>&1
+          build_status=$?
+          set -e
+          cat build/android-build.log
+          if (( build_status != 0 )); then
+            details="$( { head -n 40 build/android-build.log; echo '--- tail ---'; tail -n 40 build/android-build.log; } | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')"
+            echo "::error title=Android APK build failed::$details"
+            exit "$build_status"
+          fi
+
+      - name: Upload Android APK for release job
+        uses: actions/upload-artifact@v7
+        with:
+          name: Repet11-Android-APK
+          path: build/Repet11.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  build-and-release:
+    needs: build-android
+    runs-on: windows-latest
+    steps:
+      - name: Check out tagged or selected branch
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Verify release tag matches all application versions
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          lock_version="$(node -p "require('./desktop/package-lock.json').version")"
+          web_version="$(node -e 'const s=require("fs").readFileSync("app/assets/www/data.js","utf8"); const m=s.match(/APP_VERSION = "([^"]+)"/); if (!m) process.exit(1); console.log(m[1]);')"
+          android_version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)"
+          test "$version" = "$lock_version" || {
+            echo "desktop/package.json (${version}) does not match package-lock.json (${lock_version})" >&2
+            exit 1
+          }
+          for app_version in "$version" "$web_version" "$android_version"; do
+            test "$GITHUB_REF_NAME" = "v${app_version}" || {
+              echo "Expected tag v${app_version}, got ${GITHUB_REF_NAME}" >&2
+              exit 1
+            }
+          done
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Windows installer and update manifest
+        working-directory: desktop
+        run: npm run dist:win
+
+      - name: Download the full SDK-built Android APK
+        uses: actions/download-artifact@v8
+        with:
+          name: Repet11-Android-APK
+          path: release-assets
+
+      - name: Stage the version-matched APK for release
+        shell: bash
+        run: cp release-assets/Repet11.apk Repet11.apk
+
+      - name: Publish GitHub release for the updater
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          installer="desktop/dist/Repet11-Setup-${version}.exe"
+          gh release create "$GITHUB_REF_NAME" \
+            "$installer" \
+            "${installer}.blockmap" \
+            "desktop/dist/latest.yml" \
+            "Repet11.apk" \
+            "Repet11.html" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Репет 11 ${GITHUB_REF_NAME}" \
+            --notes "Релиз Репет 11 ${version}: установщик Windows, APK Android и автономный HTML-файл."
+
+      - name: Attach Windows installer to this workflow run
+        if: github.ref_type == 'branch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Repet11-Windows-Setup-${{ github.run_number }}
+          path: |
+            desktop/dist/Repet11-Setup-*.exe
+            desktop/dist/Repet11-Setup-*.exe.blockmap
+            desktop/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 14
